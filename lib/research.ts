@@ -1,4 +1,4 @@
-import { gemini, researchModel, withRetry } from "./gemini";
+import { gemini, RESEARCH_FALLBACKS, researchModel, withRetry } from "./gemini";
 
 /**
  * Stage 1: grounded research. Google Search tool ON, JSON mode OFF.
@@ -124,7 +124,9 @@ function stripTracking(u: URL): URL {
 
 export async function runResearch(query: string, website: string | undefined, timeoutMs = 30_000): Promise<ResearchResult> {
   const t0 = Date.now();
-  const model = researchModel();
+  // Free-tier quota is per model, so when one model's daily quota is spent, fall back to the next.
+  const models = [...new Set([researchModel(), ...RESEARCH_FALLBACKS])];
+  let model = models[0];
   const deadline = t0 + timeoutMs;
   const call = (contents: string, temperature: number) =>
     withRetry(
@@ -152,7 +154,17 @@ export async function runResearch(query: string, website: string | undefined, ti
     },
     { contents: buildNarrowPrompt(query, website), temperature: 0.7 },
   ];
-  let res = await call(prompts[0].contents, prompts[0].temperature);
+  let res!: Awaited<ReturnType<typeof call>>;
+  for (let m = 0; ; m++) {
+    model = models[m];
+    try {
+      res = await call(prompts[0].contents, prompts[0].temperature);
+      break;
+    } catch (e) {
+      const quota = /429|RESOURCE_EXHAUSTED/i.test(e instanceof Error ? e.message : String(e));
+      if (!quota || m === models.length - 1 || deadline - Date.now() < 10_000) throw e;
+    }
+  }
   const first = res;
   let attempts = 1;
   let groundedAttempt = grounded(res) ? 1 : 0;

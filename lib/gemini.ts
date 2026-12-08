@@ -7,6 +7,8 @@ export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
  * gemini-2.5-flash-lite still includes free grounded requests (500/day). Verified 2026-12-08.
  */
 export const DEFAULT_RESEARCH_MODEL = "gemini-2.5-flash-lite";
+/** Tried in order when the research model's daily quota is spent (each model has its own quota). */
+export const RESEARCH_FALLBACKS = ["gemini-2.5-flash", "gemini-flash-latest"];
 
 export function structureModel(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
