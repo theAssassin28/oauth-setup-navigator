@@ -13,13 +13,23 @@ export const AUDIT_FIELDS = [
   "portal_url_reachability",
 ] as const;
 
+export const AUDIT_FIELD_LABEL: Record<(typeof AUDIT_FIELDS)[number], string> = {
+  managed_auth_status: "Managed auth status",
+  difficulty: "Difficulty",
+  approval_wait: "Approval wait",
+  cost_or_tier_gate: "Cost / tier gate",
+  key_caps: "Key caps",
+  main_blocker: "Main blocker",
+  portal_url_reachability: "Portal URL reachability",
+};
+
 export const AuditFieldSchema = z.object({
   field: z.enum(AUDIT_FIELDS),
   curated_value: z.string(),
   live_value: z.string(),
   result: AuditResultSchema,
-  method: z.string(), // how the comparison was decided (rule or reviewer)
-  note: z.string(), // left blank for manual commentary
+  method: z.string(), // the rule that decided the result
+  note: z.string(), // left blank for manual commentary; preserved across re-runs
 });
 
 export const AuditAppSchema = z.object({
@@ -32,7 +42,8 @@ export const AuditAppSchema = z.object({
   fields: z.array(AuditFieldSchema),
 });
 
-export const AuditReportSchema = z.object({
+export const AuditCompletedSchema = z.object({
+  status: z.literal("complete"),
   generated_at: z.string(),
   model: z.string(),
   scoring: z.string(),
@@ -46,6 +57,14 @@ export const AuditReportSchema = z.object({
   apps: z.array(AuditAppSchema),
 });
 
+export const AuditNotRunSchema = z.object({
+  status: z.literal("not_run"),
+  reason: z.string(),
+});
+
+export const AuditReportSchema = z.discriminatedUnion("status", [AuditCompletedSchema, AuditNotRunSchema]);
+
 export type AuditReport = z.infer<typeof AuditReportSchema>;
+export type AuditCompleted = z.infer<typeof AuditCompletedSchema>;
 export type AuditApp = z.infer<typeof AuditAppSchema>;
 export type AuditField = z.infer<typeof AuditFieldSchema>;

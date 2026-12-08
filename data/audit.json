@@ -1,0 +1,4 @@
+{
+  "status": "not_run",
+  "reason": "The audit needs live Gemini calls. Add GEMINI_API_KEY to .env.local and run: npx tsx scripts/audit.ts"
+}

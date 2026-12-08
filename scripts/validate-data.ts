@@ -67,7 +67,7 @@ const auditPath = join(DATA, "audit.json");
 if (existsSync(auditPath)) {
   const r = AuditReportSchema.safeParse(readJson(auditPath));
   if (!r.success) fail(`audit.json\n${formatZodError(r.error)}`);
-  else ok(`audit.json (${r.data.apps.length} apps)`);
+  else ok(r.data.status === "complete" ? `audit.json (${r.data.apps.length} apps)` : `audit.json (not run yet: ${r.data.reason})`);
 } else {
   console.log("  - audit.json not present yet (skipped)");
 }

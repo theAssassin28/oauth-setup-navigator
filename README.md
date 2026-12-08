@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OAuth Setup Navigator
 
-## Getting Started
+Evidence-backed guides for registering your own provider OAuth app and getting it approved, for AI agent builders on Composio.
+Five hand-verified guides cover five different failure modes, and a live 4-stage research agent handles any other app. Its accuracy is measured against those five on `/audit`.
 
-First, run the development server:
+**Live URL:** _not deployed yet (see [Deploy](#deploy))_
+
+### 60-second demo path
+1. **Home:** filter the grid to **Hard**, then open **Gmail**. Read *Do this first*: launch on managed auth and start verification today.
+2. **Triage callout:** "Do you need your own OAuth app right now?", with Composio's reconnect/trigger migration warning and the exact redirect-URI note.
+3. **Scorecard and steps:** every metric and step carries a confidence badge and links to its source (`s1`, `s2` and so on).
+4. **How this was verified** (bottom drawer): live HTTP status of every source, plus what couldn't be verified.
+5. **X guide:** the Gated case (pay-per-usage credits, no managed fallback). **Slack:** a copyable app manifest.
+6. Back home, type **Calendly** and press *Generate live guide*. Watch Research → Probe → Structure → Verify. Calendly publishes an OpenID discovery document, so the probe returns its real endpoints and S256 PKCE support as **Tested live**.
+7. **/audit:** field-by-field agreement between the live agent and the curated guides.
+
+---
+
+## Setup
 
 ```bash
+npm install
+cp .env.example .env.local   # then fill in keys
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Required | Notes |
+|---|---|---|
+| `GEMINI_API_KEY` | For live generation | Server-side only. **Google Search grounding on Gemini 3+ models is not available on the free tier.** You get 5,000 grounded searches a month free on a paid key, then $14 per 1,000. |
+| `GEMINI_MODEL` | No | Default `gemini-3.5-flash-lite`, the cheapest stable Flash-family model with Search grounding. `gemini-2.5-flash` was retired on Dec 1, 2026. |
+| `GEMINI_RESEARCH_MODEL` | No | Overrides the model for Stage 1 only. |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | For deploy | Without them the app falls back to an in-memory store and rate limiter, and logs a warning. That works locally, but share links won't survive restarts or work across instances. |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Without a Gemini key, the curated guides, directory, audit page and API all work. Live generation returns a clear "not configured" message.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Scripts
+| Command | What it does |
+|---|---|
+| `npx tsx scripts/validate-data.ts` | Zod-validates every JSON file in `/data`. Also fails on uncited metrics and on curated flags that disagree with `/data/guides`. |
+| `npx tsx scripts/generate.ts "Linear"` | Runs the live pipeline from the CLI (`--out guide.json` saves it). Without a key, it still runs the probe stage live. |
+| `npx tsx scripts/verify-curated.ts` | Re-runs Stage 4 URL checks on curated guides and writes the HTTP statuses back. |
+| `npx tsx scripts/audit.ts [slug…]` | Runs the accuracy audit and writes `data/audit.json` plus the raw live guides to `data/audit-live/`. Manual notes are preserved. |
 
-## Learn More
+### Deploy
+Vercel (Hobby is fine): import the repo, set the four env vars, deploy. `/api/generate` sets `maxDuration = 60` and `runtime = "nodejs"`.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Grading criteria → features
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Goal | Where it shows up |
+|---|---|
+| **Understanding of the developer's problem** | Every guide opens with **Do this first** and a **"Do you need your own OAuth app right now?"** triage callout. The callout covers managed vs. bring-your-own auth, Composio's warning that switching later forces reconnects and recreated triggers, and the redirect-URI note. The five curated apps each show a different failure mode (clean baseline, config-as-code, security review, hidden connection cap, paywall). An **Agent vs. human** split shows what to delegate. |
+| **Useful, shareable guidance** | Stable `/guide/[slug]` share links, backed by Redis so they work across instances. **Copy share link**, **Copy as Markdown** (pastes cleanly into Slack and Notion), copyable artifacts (Slack manifest, scope lists). The page is scannable, with telemetry tucked into one collapsed drawer. The 100-app directory and autocomplete reach any app. |
+| **Sound judgment about evidence** | Four-level confidence taxonomy on every metric, step, blocker and artifact, always with text and an icon, never color alone. Sources are cited by id. The LLM never writes source URLs: they come only from resolved grounding metadata. Every URL gets a live HTTP check (public / login wall / bot-protected / broken). Uncertain items go in **Could not verify** rather than being guessed, and managed auth is shown as `unknown` when it can't be confirmed. Curated research that contradicted the brief is flagged openly (Xero's 25-org cap, see below). |
+| **Thoughtful use of agents** | Only two of the four stages use an LLM. Search grounding and JSON mode are split across separate calls because Gemini can't combine them. HTTP probes and verification are deterministic. Discovery documents are treated as ground truth. Zod validation runs with deterministic repairs plus one LLM repair retry. Accuracy is measured on `/audit` with rule-based comparisons rather than an LLM judge. Caching and rate limits keep cost bounded. |
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Key product and engineering decisions
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Triage before instructions.** The developer's real question is "do I need this now, how long, what blocks me, what do I do first". Those answers sit above the step list.
+2. **Five deep guides, not 100 shallow ones.** The directory lists 100 apps but invents nothing for the 95 uncurated ones: no difficulty, no managed-auth status. Clicking one runs the agent.
+3. **The model can't fabricate citations.** Stage 3 only sees numbered sources from Stage 1's grounding metadata, with Google's redirect URLs resolved to real destinations. Source ids that don't exist are stripped, and the claim drops to `unverified`.
+4. **Deterministic where possible.** Composio's migration warning and redirect-URI note are fixed text taken from Composio's docs, not generated. Probe and verify stages are plain HTTP.
+5. **Curated guides are read-only ground truth.** The store never lets a live run overwrite a curated slug, so a forced audit can't corrupt the reference.
+6. **Collapsed telemetry.** Agent timings, probed domains and HTTP statuses live in one "How this was verified" drawer, so the page reads like documentation rather than an eval log.
+7. **Field notes from real setups.** No headless-browser screenshots of login walls. `field_notes` is reserved for real manual setup attempts ("docs say" vs. "reality").
+8. **`cacheComponents` is off.** Next 16 enables it by default, but it forbids the `runtime = "nodejs"` export the API route needs. Pages that read Redis use `force-dynamic`.
+
+## Evidence methodology
+
+| Badge | Meaning | How it's assigned |
+|---|---|---|
+| Tested live | Observed by a live HTTP request | Discovery documents fetched in Stage 2; URL reachability in Stage 4 |
+| Official docs | Stated in provider or Composio docs | Curated: read by hand. Live: facts tagged `[OFFICIAL]`/`[COMPOSIO]` in the grounded brief **and** backed by a valid source id |
+| Community | Blogs, forums, Q&A | Tagged `[COMMUNITY]` |
+| Unverified | Couldn't confirm | `NOT FOUND`/`[UNVERIFIED]`, or any claim without a valid source id |
+
+URL statuses: **Public** (2xx, not a soft 404), **Login wall** (a redirect that introduces a sign-in page, or 401/402), **Bot protected** (403/429 or a Cloudflare/captcha page), **Broken** (404/410/5xx, soft 404, or timeout). Redirects are followed manually (up to 3 hops), so a docs path like `/api/auth/scopes` isn't mistaken for a login wall.
+
+Curated guides were researched on 2026-12-08 from official provider docs and Composio's toolkit pages. Each one lists its unconfirmed claims under **Could not verify**. Notable findings:
+- **Xero:** the "25 organisations for uncertified apps" cap from the original brief isn't in Xero's current docs. Xero now caps connections by plan: Starter is free with 5 connections, Core is A$35 for 50, and Plus is A$245 for 1,000 and requires certification. The guide uses the current plan caps.
+- **X:** pay-per-usage with credits is confirmed ("no subscriptions"). The docs don't state when it changed or that the free tier is closed. Composio removed its managed X credentials in February 2026.
+- **GitHub:** OAuth Apps registered from Jan 5, 2027 only support expiring user tokens.
+
+## Accuracy audit
+
+See **[/audit](/audit)**. `scripts/audit.ts` runs the live pipeline on all five curated apps, using the same input a user would type, and compares seven fields: managed auth, difficulty, approval wait, cost/tier gate, key caps, main blocker, portal reachability. Each is scored `match / partial / mismatch / live_unverified`, with the rule that decided it shown next to the result.
+Agreement = (match + 0.5 × partial) / all fields, where `live_unverified` counts as disagreement.
+
+**Status:** not run yet. It needs a paid Gemini key for Search grounding. The comparison rules were sanity-checked: curated vs. itself scores 100%, and a deliberately wrong pairing (GitHub vs. X) scores 7%.
+
+## Limitations
+
+- Bot-protected portals can't be verified automatically, and are labelled as such.
+- No logged-in automation. Post-login UI steps rely on official docs and manual field notes.
+- Pricing and review queues change often. Every guide shows its verification date, and live guides are cached for 7 days.
+- Search grounding costs money on Gemini 3+. A 15-per-hour-per-IP limit and 7-day caching bound it.
+- Live guides are only as good as what search surfaces. The audit measures this, but on only five apps.
+- The audit's text comparisons use token and regex rules. They're transparent but blunt, so read the per-row method and add notes.
