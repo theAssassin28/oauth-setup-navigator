@@ -16,7 +16,7 @@ function Card({
 }) {
   return (
     <div className="flex flex-col rounded-xl border border-border bg-bg p-4">
-      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-subtle">
+      <p className="flex items-center gap-1.5 eyebrow text-subtle">
         <Icon className="size-3.5" aria-hidden /> {label}
       </p>
       <div className="mt-2 flex-1 text-sm leading-relaxed">{children}</div>

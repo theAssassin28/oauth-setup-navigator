@@ -18,11 +18,11 @@ export function ProgressTracker({ state }: { state: GenerationState }) {
           const s = state.stages[st.key];
           const tone =
             s.status === "done"
-              ? "border-ok/30 bg-ok-soft"
+              ? "border-border bg-surface"
               : s.status === "running"
-                ? "border-accent/40 bg-accent-soft"
+                ? "border-border bg-surface"
                 : s.status === "error"
-                  ? "border-danger/30 bg-danger-soft"
+                  ? "border-border bg-surface"
                   : "border-border bg-surface";
           return (
             <li key={st.key} className={`rounded-lg border p-3 ${tone}`}>
@@ -47,7 +47,7 @@ export function ProgressTracker({ state }: { state: GenerationState }) {
           );
         })}
       </ol>
-      {state.error ? <p className="mt-3 whitespace-pre-line rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{state.error}</p> : null}
+      {state.error ? <p className="mt-3 whitespace-pre-line rounded-lg border border-border bg-surface px-3 py-2 text-sm text-danger">{state.error}</p> : null}
     </div>
   );
 }

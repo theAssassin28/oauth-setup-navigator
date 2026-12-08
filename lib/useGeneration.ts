@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { OAuthGuide, PipelineEvent } from "./types";
+import type { OAuthGuide, PipelineEvent, RunTrace } from "./types";
 
 export const STAGES = [
   { key: "research", label: "Research", hint: "Grounded Google Search" },
@@ -33,6 +33,7 @@ export interface GenerationState {
   notice: string | null; // e.g. cached / rate limit
   elapsedMs: number;
   guide: OAuthGuide | null;
+  trace: RunTrace | null;
 }
 
 /** Client hook that POSTs to /api/generate and folds the NDJSON event stream into UI state. */
@@ -45,6 +46,7 @@ export function useGeneration() {
     notice: null,
     elapsedMs: 0,
     guide: null,
+    trace: null,
   });
   const startRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -75,26 +77,30 @@ export function useGeneration() {
         next.notice = e.message;
         next.guide = e.guide;
       }
-      if (e.stage === "complete" && e.guide) next.guide = e.guide;
+      if (e.stage === "complete" && e.guide) {
+        next.guide = e.guide;
+        const t = (e.data as { trace?: RunTrace } | undefined)?.trace;
+        if (t) next.trace = t;
+      }
       if (e.stage === "rate_limit" || e.stage === "error") next.error = e.message;
       return next;
     });
   }, []);
 
   const start = useCallback(
-    async (query: string, force = false): Promise<OAuthGuide | null> => {
+    async (query: string, force = false, showcase = false): Promise<OAuthGuide | null> => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
       startRef.current = Date.now();
-      setState({ running: true, query, stages: initialStages(), error: null, notice: null, elapsedMs: 0, guide: null });
+      setState({ running: true, query, stages: initialStages(), error: null, notice: null, elapsedMs: 0, guide: null, trace: null });
 
       let guide: OAuthGuide | null = null;
       try {
         const res = await fetch("/api/generate", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ query, force }),
+          body: JSON.stringify({ query, force, ...(showcase ? { showcase: true } : {}) }),
           signal: controller.signal,
         });
         if (!res.ok || !res.body) {
@@ -136,7 +142,7 @@ export function useGeneration() {
 
   const reset = useCallback(() => {
     abortRef.current?.abort();
-    setState({ running: false, query: null, stages: initialStages(), error: null, notice: null, elapsedMs: 0, guide: null });
+    setState({ running: false, query: null, stages: initialStages(), error: null, notice: null, elapsedMs: 0, guide: null, trace: null });
   }, []);
 
   return { state, start, reset };

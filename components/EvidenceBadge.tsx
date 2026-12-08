@@ -5,10 +5,10 @@ import { CONFIDENCE_LABEL, URL_STATUS_LABEL } from "@/lib/markdownExport";
 /** Every badge pairs color with an icon AND written text, so meaning never relies on color alone. */
 
 const CONF_STYLE: Record<Confidence, { cls: string; Icon: typeof CheckCircle2; title: string }> = {
-  tested_live: { cls: "bg-ok-soft text-ok border-ok/25", Icon: CheckCircle2, title: "Checked by a live HTTP request" },
-  official_docs: { cls: "bg-info-soft text-info border-info/25", Icon: BookOpen, title: "From the provider's or Composio's official docs" },
-  community: { cls: "bg-warn-soft text-warn border-warn/25", Icon: Users, title: "From community sources (blogs, forums)" },
-  unverified: { cls: "bg-neutral-soft text-neutral border-border-strong", Icon: HelpCircle, title: "Could not be verified; treat as a lead, not a fact" },
+  tested_live: { cls: "border-border text-ok", Icon: CheckCircle2, title: "Checked by a live HTTP request" },
+  official_docs: { cls: "border-border text-info", Icon: BookOpen, title: "From the provider's or Composio's official docs" },
+  community: { cls: "border-border text-warn", Icon: Users, title: "From community sources (blogs, forums)" },
+  unverified: { cls: "border-border text-neutral", Icon: HelpCircle, title: "Could not be verified; treat as a lead, not a fact" },
 };
 
 export function EvidenceBadge({ confidence, className = "" }: { confidence: Confidence; className?: string }) {
@@ -25,11 +25,11 @@ export function EvidenceBadge({ confidence, className = "" }: { confidence: Conf
 }
 
 const STATUS_STYLE: Record<UrlStatus, { cls: string; Icon: typeof Globe }> = {
-  reachable_public: { cls: "bg-ok-soft text-ok border-ok/25", Icon: Globe },
-  login_wall: { cls: "bg-info-soft text-info border-info/25", Icon: Lock },
-  bot_blocked: { cls: "bg-warn-soft text-warn border-warn/25", Icon: ShieldAlert },
-  broken: { cls: "bg-danger-soft text-danger border-danger/25", Icon: Link2Off },
-  unchecked: { cls: "bg-neutral-soft text-neutral border-border-strong", Icon: CircleDashed },
+  reachable_public: { cls: "border-border text-ok", Icon: Globe },
+  login_wall: { cls: "border-border text-info", Icon: Lock },
+  bot_blocked: { cls: "border-border text-warn", Icon: ShieldAlert },
+  broken: { cls: "border-border text-danger", Icon: Link2Off },
+  unchecked: { cls: "border-border text-neutral", Icon: CircleDashed },
 };
 
 export function UrlStatusPill({ status, httpStatus }: { status: UrlStatus; httpStatus?: number }) {
@@ -44,10 +44,10 @@ export function UrlStatusPill({ status, httpStatus }: { status: UrlStatus; httpS
 }
 
 const DIFF_STYLE: Record<Difficulty, string> = {
-  Easy: "bg-ok-soft text-ok border-ok/25",
-  Medium: "bg-info-soft text-info border-info/25",
-  Hard: "bg-warn-soft text-warn border-warn/25",
-  Gated: "bg-danger-soft text-danger border-danger/25",
+  Easy: "border-border text-ok",
+  Medium: "border-border text-info",
+  Hard: "border-border text-warn",
+  Gated: "border-border text-danger",
 };
 
 export function DifficultyPill({ difficulty }: { difficulty: Difficulty }) {
@@ -62,20 +62,20 @@ export function ManagedAuthPill({ value }: { value: boolean | "unknown" }) {
   const label = value === "unknown" ? "Managed auth: unknown" : value ? "Managed auth: yes" : "Managed auth: no (BYO)";
   const cls =
     value === "unknown"
-      ? "bg-neutral-soft text-neutral border-border-strong"
+      ? "border-border text-neutral"
       : value
-        ? "bg-ok-soft text-ok border-ok/25"
-        : "bg-warn-soft text-warn border-warn/25";
+        ? "border-border text-ok"
+        : "border-border text-warn";
   return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${cls}`}>{label}</span>;
 }
 
 export function SeverityPill({ severity }: { severity: "high" | "medium" | "low" }) {
   const cls =
     severity === "high"
-      ? "bg-danger-soft text-danger border-danger/25"
+      ? "border-border text-danger"
       : severity === "medium"
-        ? "bg-warn-soft text-warn border-warn/25"
-        : "bg-neutral-soft text-neutral border-border-strong";
+        ? "border-border text-warn"
+        : "border-border text-neutral";
   return (
     <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase leading-4 tracking-wide ${cls}`}>
       {severity}

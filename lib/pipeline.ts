@@ -6,7 +6,7 @@ import { runStructure, StructureError } from "./structure";
 import { verifyGuide } from "./verify";
 import { lookupComposioToolkit } from "./composioLookup";
 import { extractWebsite, slugify } from "./slug";
-import type { AgentRunLogEntry, AppCatalogEntry, GuideSource, OAuthGuide, PipelineEvent } from "./types";
+import type { AgentRunLogEntry, AppCatalogEntry, GuideSource, OAuthGuide, PipelineEvent, RunTrace } from "./types";
 
 export type Emit = (e: PipelineEvent) => void;
 
@@ -77,6 +77,8 @@ export interface PipelineOptions {
   emit?: Emit;
   /** total budget; later stages shrink their timeouts to fit */
   budgetMs?: number;
+  /** Called once with what each stage saw (used by the showcase). */
+  onTrace?: (t: RunTrace) => void;
 }
 
 export class PipelineError extends Error {
@@ -86,7 +88,7 @@ export class PipelineError extends Error {
   }
 }
 
-export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000 }: PipelineOptions): Promise<OAuthGuide> {
+export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000, onTrace }: PipelineOptions): Promise<OAuthGuide> {
   const started = Date.now();
   const left = () => budgetMs - (Date.now() - started);
   const log: AgentRunLogEntry[] = [];
@@ -166,7 +168,32 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000 }:
   log.push({ stage: "verify", action: "HTTP reachability + soft-404 check", result: verified.summary, ms: verified.ms });
   emit({ stage: "verify", status: "done", message: verified.summary });
 
-  log.push({ stage: "total", action: "End-to-end", result: `${slug}`, ms: Date.now() - started });
+  const totalMs = Date.now() - started;
+  log.push({ stage: "total", action: "End-to-end", result: `${slug}`, ms: totalMs });
+  onTrace?.({
+    query: name,
+    slug,
+    recorded_at: new Date().toISOString(),
+    origin: "recorded",
+    models: { research: research.model, structure: structured.guide.model ?? "unknown" },
+    research: {
+      ms: research.ms,
+      queries: research.searchQueries,
+      query_count: research.searchQueries.length,
+      grounding_chunks: research.rawChunkCount,
+      sources_found: research.sources.length,
+      brief_excerpt: research.brief.slice(0, 1500),
+    },
+    probe: { ms: probe.ms, domains_tried: probe.data.domains_tried, discovery_url: probe.data.discovery_url, found: probe.data.well_known_found },
+    composio: { ms: composio.ms, found: composio.found, toolkit_slug: composio.toolkit_slug, managed: composio.managed, page_url: composio.page_url },
+    structure: { ms: structured.ms, repaired: structured.repaired, sources_offered: sources.length, sources_kept: pruned.sources.length },
+    verify: {
+      ms: verified.ms,
+      summary: verified.summary,
+      checks: [...verified.checks.values()].map((c) => ({ url: c.url, status: c.status, http_status: c.http_status, reason: c.reason })),
+    },
+    total_ms: totalMs,
+  });
   return { ...verified.guide, agent_run_log: log };
 }
 

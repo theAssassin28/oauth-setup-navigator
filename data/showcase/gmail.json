@@ -1,0 +1,347 @@
+{
+  "guide": {
+    "slug": "gmail",
+    "app_name": "Gmail",
+    "website": "https://mail.google.com/",
+    "generated_by": "live_agent",
+    "generated_at": "2026-12-08T16:02:19.698Z",
+    "last_verified_at": "2026-12-08",
+    "model": "gemini-3.5-flash-lite",
+    "next_action": "Go to the Google Cloud Console to create a project and enable the Gmail API for your integration.",
+    "composio_context": {
+      "managed_auth_available": true,
+      "triage_recommendation": "Use Composio-managed OAuth if available, or configure custom credentials by setting up a project in the Google Cloud Console.",
+      "migration_warning": "Tokens are bound to the OAuth client ID. If you start on Composio-managed auth and later switch to your own auth config, existing connected accounts can't be migrated: every user must reconnect, and each reconnected user's triggers must be recreated. Managed accounts keep working on the old auth config until you disable it.",
+      "redirect_uri_note": "In the provider's OAuth app settings, register the exact Redirect URI shown in your Composio Auth Config form. Composio's auth-config docs give https://backend.composio.dev/api/v3/toolkits/auth/callback; older toolkit pages show https://backend.composio.dev/api/v1/auth-apps/add (still supported). Copy it from the form rather than typing it."
+    },
+    "summary_metrics": {
+      "difficulty": "Hard",
+      "difficulty_reason": "Sensitive or restricted scopes require OAuth App verification or a security assessment which can take weeks.",
+      "setup_effort": {
+        "value": "Medium",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s4",
+          "s5"
+        ]
+      },
+      "approval_wait": {
+        "value": "Weeks",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s6"
+        ]
+      },
+      "cost_or_tier_gate": {
+        "value": "Free on Standard Tier with per-minute quotas; billing commences April 1, 2027 for Scaled Tier projects.",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s4"
+        ]
+      }
+    },
+    "agent_vs_human": {
+      "agent_can_prepare": [
+        "Draft the required scopes list for the application",
+        "Prepare the application name and support email details",
+        "Review API quota limitations and endpoints"
+      ],
+      "human_required": [
+        "Create the Google Cloud project",
+        "Configure the OAuth consent screen and submit for verification",
+        "Create and copy OAuth client credentials"
+      ]
+    },
+    "steps": [
+      {
+        "step_number": 1,
+        "title": "Create a Google Cloud Project",
+        "actor": "human",
+        "instructions": "Go to the Google Cloud Console, create a new project or select an existing one.",
+        "portal_url": "https://console.cloud.google.com/",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s4"
+        ]
+      },
+      {
+        "step_number": 2,
+        "title": "Enable the Gmail API",
+        "actor": "human",
+        "instructions": "Navigate to the API Library in the Google Cloud Console, search for Gmail API, and enable it for your project.",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s4"
+        ]
+      },
+      {
+        "step_number": 3,
+        "title": "Configure OAuth Consent Screen",
+        "actor": "human",
+        "instructions": "Configure the OAuth consent screen specifying the user type as External or Internal and provide the required app details.",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s4"
+        ]
+      },
+      {
+        "step_number": 4,
+        "title": "Create OAuth Client Credentials",
+        "actor": "human",
+        "instructions": "Create OAuth client credentials of type 'Web application' to obtain your Client ID and Client Secret.",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s4"
+        ]
+      },
+      {
+        "step_number": 5,
+        "title": "Configure Redirect URIs",
+        "actor": "human",
+        "instructions": "Copy the Redirect URI from the Composio Auth Config form and paste it into the authorized redirect URIs section in the Google Cloud Console.",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s1",
+          "s4"
+        ]
+      },
+      {
+        "step_number": 6,
+        "title": "Select OAuth Scopes",
+        "actor": "human",
+        "instructions": "Select and declare the necessary OAuth scopes such as https://www.googleapis.com/auth/gmail.send or https://www.googleapis.com/auth/gmail.readonly.",
+        "gotcha": "Requesting sensitive or restricted scopes without proper justification can lead to lengthy verification processes.",
+        "confidence": "official_docs",
+        "source_ids": [
+          "s2",
+          "s3",
+          "s4"
+        ]
+      }
+    ],
+    "copyable_artifact": {
+      "title": "Gmail OAuth Scopes",
+      "language": "text",
+      "content": "https://www.googleapis.com/auth/gmail.send\nhttps://www.googleapis.com/auth/gmail.readonly\nhttps://www.googleapis.com/auth/gmail.modify\nhttps://www.googleapis.com/auth/gmail.labels\nhttps://mail.google.com/",
+      "confidence": "official_docs"
+    },
+    "blockers_and_workarounds": [
+      {
+        "blocker": "Requesting overly broad or sensitive scopes triggers lengthy verification processes or rejection.",
+        "severity": "high",
+        "workaround": "Only request the minimum required scopes for your integration and provide clear justification.",
+        "confidence": "official_docs"
+      }
+    ],
+    "verification_log": {
+      "tested_live": [
+        "Discovery document fetched live at https://accounts.google.com/.well-known/openid-configuration: authorization_endpoint https://accounts.google.com/o/oauth2/v2/auth; PKCE methods plain, S256",
+        "Composio toolkit page https://docs.composio.dev/toolkits/gmail fetched live: managed OAuth available",
+        "URL check 2026-12-08: 7 unique links: 6 public, 1 login wall, 0 bot-protected, 0 broken"
+      ],
+      "sourced_from_docs": [
+        "Public apps using sensitive or restricted scopes require OAuth App verification or a security assessment (s6).",
+        "The Gmail API is free on Google's Standard Tier, with per-minute quotas (s4)."
+      ],
+      "could_not_verify": [
+        "Specific details on the exact duration of the app review process for the Google Workspace Marketplace.",
+        "The exact number for the per-user concurrent request limit for the Gmail API."
+      ]
+    },
+    "sources": [
+      {
+        "id": "s1",
+        "label": "Composio: Gmail toolkit",
+        "url": "https://docs.composio.dev/toolkits/gmail",
+        "type": "composio",
+        "status": "reachable_public",
+        "http_status": 200
+      },
+      {
+        "id": "s2",
+        "label": "google.com",
+        "url": "https://developers.google.com/identity/protocols/oauth2/scopes",
+        "type": "official",
+        "status": "reachable_public",
+        "http_status": 200
+      },
+      {
+        "id": "s3",
+        "label": "google.com",
+        "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+        "type": "official",
+        "status": "reachable_public",
+        "http_status": 200
+      },
+      {
+        "id": "s4",
+        "label": "google.com",
+        "url": "https://developers.google.com/workspace/gmail/api/auth/web-server",
+        "type": "official",
+        "status": "reachable_public",
+        "http_status": 200
+      },
+      {
+        "id": "s5",
+        "label": "google.com",
+        "url": "https://knowledge.workspace.google.com/marketplace/evaluate-a-google-workspace-marketplace-app",
+        "type": "official",
+        "status": "reachable_public",
+        "http_status": 200
+      },
+      {
+        "id": "s6",
+        "label": "google.com",
+        "url": "https://developers.google.com/workspace/marketplace/about-app-review",
+        "type": "official",
+        "status": "reachable_public",
+        "http_status": 200
+      }
+    ],
+    "live_probe_data": {
+      "domains_tried": [
+        "accounts.google.com",
+        "mail.google.com",
+        "google.com",
+        "auth.google.com",
+        "login.google.com",
+        "oauth2.googleapis.com"
+      ],
+      "well_known_found": true,
+      "discovery_url": "https://accounts.google.com/.well-known/openid-configuration",
+      "authorization_endpoint": "https://accounts.google.com/o/oauth2/v2/auth",
+      "token_endpoint": "https://oauth2.googleapis.com/token",
+      "scopes_supported": [
+        "openid",
+        "email",
+        "profile"
+      ],
+      "code_challenge_methods_supported": [
+        "plain",
+        "S256"
+      ]
+    },
+    "agent_run_log": [
+      {
+        "stage": "research",
+        "action": "Grounded search with gemini-2.5-flash-lite (5 queries)",
+        "result": "20 sources resolved from 20 grounding chunks; 0 unresolvable redirects dropped",
+        "ms": 9179
+      },
+      {
+        "stage": "probe",
+        "action": "GET /.well-known/{openid-configuration,oauth-authorization-server} on 6 domains",
+        "result": "Found https://accounts.google.com/.well-known/openid-configuration",
+        "ms": 504
+      },
+      {
+        "stage": "probe",
+        "action": "GET docs.composio.dev/toolkits/{gmail}.md",
+        "result": "gmail: managed OAuth available",
+        "ms": 650
+      },
+      {
+        "stage": "structure",
+        "action": "JSON-mode structuring with gemini-3.5-flash-lite",
+        "result": "Valid on first attempt",
+        "ms": 36028
+      },
+      {
+        "stage": "verify",
+        "action": "HTTP reachability + soft-404 check",
+        "result": "URL check 2026-12-08: 7 unique links: 6 public, 1 login wall, 0 bot-protected, 0 broken",
+        "ms": 1947
+      },
+      {
+        "stage": "total",
+        "action": "End-to-end",
+        "result": "gmail",
+        "ms": 47812
+      }
+    ]
+  },
+  "trace": {
+    "query": "Gmail",
+    "slug": "gmail",
+    "recorded_at": "2026-12-08T16:02:19.698Z",
+    "origin": "reconstructed",
+    "models": {
+      "research": "gemini-2.5-flash-lite",
+      "structure": "gemini-3.5-flash-lite"
+    },
+    "research": {
+      "ms": 9179,
+      "queries": [],
+      "query_count": 5,
+      "grounding_chunks": 20,
+      "sources_found": 20
+    },
+    "probe": {
+      "ms": 504,
+      "domains_tried": [
+        "accounts.google.com",
+        "mail.google.com",
+        "google.com",
+        "auth.google.com",
+        "login.google.com",
+        "oauth2.googleapis.com"
+      ],
+      "discovery_url": "https://accounts.google.com/.well-known/openid-configuration",
+      "found": true
+    },
+    "composio": {
+      "ms": 650,
+      "found": true,
+      "toolkit_slug": "gmail",
+      "managed": true,
+      "page_url": "https://docs.composio.dev/toolkits/gmail"
+    },
+    "structure": {
+      "ms": 36028,
+      "repaired": false,
+      "sources_offered": 0,
+      "sources_kept": 6
+    },
+    "verify": {
+      "ms": 1947,
+      "summary": "URL check 2026-12-08: 7 unique links: 6 public, 1 login wall, 0 bot-protected, 0 broken",
+      "checks": [
+        {
+          "url": "https://docs.composio.dev/toolkits/gmail",
+          "status": "reachable_public",
+          "http_status": 200
+        },
+        {
+          "url": "https://developers.google.com/identity/protocols/oauth2/scopes",
+          "status": "reachable_public",
+          "http_status": 200
+        },
+        {
+          "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+          "status": "reachable_public",
+          "http_status": 200
+        },
+        {
+          "url": "https://developers.google.com/workspace/gmail/api/auth/web-server",
+          "status": "reachable_public",
+          "http_status": 200
+        },
+        {
+          "url": "https://knowledge.workspace.google.com/marketplace/evaluate-a-google-workspace-marketplace-app",
+          "status": "reachable_public",
+          "http_status": 200
+        },
+        {
+          "url": "https://developers.google.com/workspace/marketplace/about-app-review",
+          "status": "reachable_public",
+          "http_status": 200
+        },
+        {
+          "url": "https://console.cloud.google.com/",
+          "status": "unchecked"
+        }
+      ]
+    },
+    "total_ms": 47812
+  }
+}

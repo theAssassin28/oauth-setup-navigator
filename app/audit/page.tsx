@@ -9,10 +9,10 @@ import { getCuratedGuides } from "@/lib/guideStore";
 export const metadata: Metadata = { title: "Accuracy audit" };
 
 const RESULT: Record<AuditResult, { label: string; cls: string; Icon: typeof CheckCircle2 }> = {
-  match: { label: "Match", cls: "bg-ok-soft text-ok border-ok/25", Icon: CheckCircle2 },
-  partial: { label: "Partial", cls: "bg-warn-soft text-warn border-warn/25", Icon: CircleDot },
-  mismatch: { label: "Mismatch", cls: "bg-danger-soft text-danger border-danger/25", Icon: XCircle },
-  live_unverified: { label: "Live unverified", cls: "bg-neutral-soft text-neutral border-border-strong", Icon: HelpCircle },
+  match: { label: "Match", cls: "border-border text-ok", Icon: CheckCircle2 },
+  partial: { label: "Partial", cls: "border-border text-warn", Icon: CircleDot },
+  mismatch: { label: "Mismatch", cls: "border-border text-danger", Icon: XCircle },
+  live_unverified: { label: "Live unverified", cls: "border-border text-neutral", Icon: HelpCircle },
 };
 
 function ResultPill({ r }: { r: AuditResult }) {
@@ -47,7 +47,7 @@ export default function AuditPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-12 sm:px-6">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight">Accuracy audit</h1>
+        <h1 className="font-display text-[34px] leading-[1.08] tracking-[-0.03em] sm:text-[44px]">Accuracy audit</h1>
         <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-muted">
           How often does the live research agent agree with the{" "}
           <Link href="/" className="text-accent hover:underline">five hand-verified guides</Link>? This page shows where the agent can be trusted and where
@@ -95,7 +95,7 @@ export default function AuditPage() {
         <>
           <section className="grid gap-3 sm:grid-cols-5">
             <div className="rounded-xl border border-border bg-bg p-4 sm:col-span-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-subtle">Overall agreement</p>
+              <p className="eyebrow text-subtle">Overall agreement</p>
               <p className="mt-1 text-4xl font-semibold tabular-nums">{Math.round(report.overall.agreement_score * 100)}%</p>
               <p className="mt-1 text-xs text-subtle">
                 {report.generated_at.slice(0, 10)} · {report.model}
@@ -103,7 +103,7 @@ export default function AuditPage() {
               {(() => {
                 const ok = report.apps.filter((a) => a.live_status === "ok").length;
                 return ok < report.apps.length ? (
-                  <p className="mt-2 rounded-md border border-warn/30 bg-warn-soft px-2 py-1 text-xs text-warn">
+                  <p className="mt-2 rounded-md border border-border bg-surface px-2 py-1 text-xs text-warn">
                     Based on {ok} of {report.apps.length} apps. {report.apps.length - ok} live run(s) failed (Gemini quota/availability), so this score is provisional.
                   </p>
                 ) : null;

@@ -40,7 +40,7 @@ export function AppDirectory({ apps, existingSlugs }: { apps: AppCatalogEntry[];
         <div className="columns-1 gap-6 sm:columns-2 lg:columns-3">
           {byCategory.map(([cat, list]) => (
             <div key={cat} className="mb-4 break-inside-avoid">
-              <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-subtle">{cat}</h3>
+              <h3 className="mb-1 eyebrow text-subtle">{cat}</h3>
               <ul className="space-y-0.5">
                 {list.map((a) => (
                   <li key={a.slug}>

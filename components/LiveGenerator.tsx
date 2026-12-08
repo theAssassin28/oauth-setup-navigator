@@ -93,7 +93,7 @@ export function LiveGenerator({ apps }: { apps: AppCatalogEntry[] }) {
         role="search"
       >
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
           <input
             ref={inputRef}
             value={q}
@@ -114,10 +114,10 @@ export function LiveGenerator({ apps }: { apps: AppCatalogEntry[] }) {
             aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
             autoComplete="off"
             maxLength={120}
-            className="h-12 w-full rounded-lg border border-border-strong bg-bg pl-10 pr-3 text-[15px] shadow-sm outline-none placeholder:text-subtle focus:border-accent focus:ring-2 focus:ring-accent/20"
+            className="h-12 w-full rounded-full border border-border-strong bg-surface pl-11 pr-4 text-[15px] outline-none transition-colors duration-150 placeholder:text-subtle focus:border-fg"
           />
           {open && matches.length > 0 ? (
-            <ul id={listId} role="listbox" className="absolute z-30 mt-1 w-full overflow-hidden rounded-lg border border-border bg-bg py-1 shadow-lg">
+            <ul id={listId} role="listbox" className="absolute z-30 mt-2 w-full overflow-hidden border border-border bg-surface py-1">
               {matches.map((a, i) => (
                 <li
                   id={`${listId}-${i}`}
@@ -146,7 +146,7 @@ export function LiveGenerator({ apps }: { apps: AppCatalogEntry[] }) {
         <button
           type="submit"
           disabled={state.running || !q.trim()}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-fg shadow-sm hover:opacity-90 disabled:opacity-50"
+          className="btn-primary h-12 justify-center"
         >
           {state.running ? "Generating…" : "Generate live guide"} <ArrowRight className="size-4" aria-hidden />
         </button>

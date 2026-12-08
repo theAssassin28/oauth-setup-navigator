@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ShieldCheck, Sparkles } from "lucide-react";
 import type { Difficulty } from "@/lib/types";
 import { DifficultyPill, ManagedAuthPill } from "./EvidenceBadge";
 
@@ -16,6 +15,8 @@ export interface GuideCardData {
   managed: boolean | "unknown";
   approval_wait: string;
   next_action: string;
+  /** The one guide shown as a live agent run. */
+  showcase?: boolean;
 }
 
 const DIFFS: Array<Difficulty | "All"> = ["All", "Easy", "Medium", "Hard", "Gated"];
@@ -27,7 +28,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${active ? "border-fg bg-fg text-bg" : "border-border bg-bg text-muted hover:text-fg"}`}
+      className={`min-h-8 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 ${active ? "border-fg bg-fg text-bg" : "border-border text-muted hover:border-border-strong hover:text-fg"}`}
     >
       {children}
     </button>
@@ -68,34 +69,40 @@ export function GuideGrid({ guides }: { guides: GuideCardData[] }) {
       </div>
 
       {shown.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((g) => (
-            <li key={g.slug}>
-              <Link href={`/guide/${g.slug}`} className="group flex h-full flex-col rounded-xl border border-border bg-bg p-4 transition hover:border-border-strong hover:shadow-sm">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold group-hover:text-accent">{g.app_name}</h3>
-                  <span className="ml-auto">
-                    {g.generated_by === "curated" ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ok"><ShieldCheck className="size-3" aria-hidden /> Curated</span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-accent"><Sparkles className="size-3" aria-hidden /> Live · {g.date}</span>
-                    )}
-                  </span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
+            <li key={g.slug} className="bg-bg">
+              <Link
+                href={g.showcase ? `/live/${g.slug}` : `/guide/${g.slug}`}
+                className="group flex h-full flex-col p-5 transition-colors duration-150 hover:bg-surface"
+              >
+                <p className="eyebrow flex items-center gap-2">
+                  {g.showcase ? (
+                    <>
+                      <span className="size-1.5 rounded-full bg-ok" aria-hidden />
+                      <span className="text-fg">Live AI</span> · agent-built
+                    </>
+                  ) : g.generated_by === "curated" ? (
+                    <>Curated · fixed data</>
+                  ) : (
+                    <>Live · {g.date}</>
+                  )}
+                </p>
+                <h3 className="mt-4 font-display text-[22px] leading-tight tracking-[-0.02em]">{g.app_name}</h3>
+                <div className="mt-3 flex flex-wrap gap-1.5">
                   <DifficultyPill difficulty={g.difficulty} />
                   <ManagedAuthPill value={g.managed} />
                 </div>
-                <p className="mt-3 line-clamp-2 text-sm text-muted">{g.difficulty_reason}</p>
-                <p className="mt-auto pt-3 text-xs text-subtle">
-                  <span className="font-medium text-muted">Wait:</span> <span className="line-clamp-1 inline">{g.approval_wait}</span>
+                <p className="mt-4 line-clamp-2 text-sm text-muted">{g.difficulty_reason}</p>
+                <p className="mt-auto pt-4 text-xs text-subtle">
+                  <span className="text-muted">Wait:</span> <span className="line-clamp-1 inline">{g.approval_wait}</span>
                 </p>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted">No guides match these filters.</p>
+        <p className="border border-dashed border-border p-6 text-sm text-muted">No guides match these filters.</p>
       )}
     </div>
   );

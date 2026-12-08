@@ -22,16 +22,16 @@ export function GuideTopBar({ guide }: { guide: OAuthGuide }) {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{guide.app_name}: OAuth app setup</h1>
+          <h1 className="font-display text-[30px] leading-[1.1] tracking-[-0.028em] sm:text-3xl">{guide.app_name}: OAuth app setup</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             {live ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 font-medium text-accent">
+              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 font-medium text-accent">
                 <Sparkles className="size-3" aria-hidden />
                 Live agent · {guide.generated_at.slice(0, 10)}
                 {guide.model ? ` · ${guide.model}` : ""}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-ok/30 bg-ok-soft px-2 py-0.5 font-medium text-ok">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-surface px-2 py-0.5 font-medium text-ok">
                 <ShieldCheck className="size-3" aria-hidden />
                 Curated · verified {guide.last_verified_at}
               </span>

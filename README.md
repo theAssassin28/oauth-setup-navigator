@@ -60,6 +60,17 @@ Vercel (Hobby is fine): import the repo, set the four env vars, deploy. `/api/ge
 
 ---
 
+## Live AI showcase: Gmail
+
+Only one guide is built live by the agent: **Gmail** (`/live/gmail`). It's the most-used toolkit and the hardest setup (restricted scopes, CASA). GitHub, Slack, Xero and X are hand-verified guides with fixed data and make no AI calls.
+
+- `runPipeline({ onTrace })` captures what each stage saw: search queries, grounding counts, a brief excerpt, probed domains and discovery URL, the Composio toolkit lookup, sources offered vs. kept, and every link check. Types: `RunTrace` / `ShowcaseRun` in `lib/types.ts`.
+- `data/showcase/gmail.json` is the committed recording, so the page works with no key and no quota. `npx tsx scripts/record-showcase.ts` records a fresh run; `--from-audit` rebuilds it from `data/audit-live/gmail.json` with no Gemini calls (the current file was rebuilt this way, so search query text isn't included).
+- **Re-run live** posts `{ query: "Gmail", force: true, showcase: true }` to `/api/generate`. That skips the curated cache for Gmail only, streams the four stages, and saves the result as the latest showcase run (`showcase:gmail` in Upstash, or in memory). It doesn't overwrite the curated guide. If the run fails (for example the daily quota), the page says so and keeps showing the recording.
+- The page ends with the audit's comparison against the hand-verified Gmail guide (2 of 7 fields match), which is the case for curating the other four.
+
+Design: Godly "arion" (dark, flat, monochrome, square cards, pill controls, Inter / Inter Display). Tokens are in `app/globals.css`; color is used only for meaning (ok / warn / danger).
+
 ## Key product and engineering decisions
 
 1. **Triage before instructions.** The developer's real question is "do I need this now, how long, what blocks me, what do I do first". Those answers sit above the step list.

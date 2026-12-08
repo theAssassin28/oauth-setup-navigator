@@ -20,14 +20,14 @@ export function TriageCallout({ ctx }: { ctx: OAuthGuide["composio_context"] }) 
       <p className="mt-1 text-sm leading-relaxed text-muted">{ctx.triage_recommendation}</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-warn/30 bg-warn-soft p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-warn">
+        <div className="rounded-lg border border-border bg-surface p-3">
+          <p className="flex items-center gap-1.5 eyebrow text-warn">
             <AlertTriangle className="size-3.5" aria-hidden /> Switching later costs reconnects
           </p>
           <p className="mt-1 text-sm leading-relaxed text-fg">{ctx.migration_warning}</p>
         </div>
         <div className="rounded-lg border border-border bg-bg p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="flex items-center gap-1.5 eyebrow text-muted">
             <LinkIcon className="size-3.5" aria-hidden /> Redirect URI
           </p>
           <p className="mt-1 text-sm leading-relaxed text-fg">

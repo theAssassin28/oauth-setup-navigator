@@ -135,3 +135,27 @@ export interface PipelineEvent {
   data?: unknown;
   guide?: OAuthGuide;
 }
+
+/**
+ * What each stage of one live run actually saw and produced. Recorded for the showcase app so the
+ * page can show the backend's work, not just the finished guide.
+ */
+export interface RunTrace {
+  query: string;
+  slug: string;
+  recorded_at: string;
+  /** "recorded" = captured by the pipeline; "reconstructed" = rebuilt from a guide's agent_run_log. */
+  origin: "recorded" | "reconstructed";
+  models: { research: string; structure: string };
+  research: { ms: number; queries: string[]; query_count: number; grounding_chunks: number; sources_found: number; brief_excerpt?: string };
+  probe: { ms: number; domains_tried: string[]; discovery_url?: string; found: boolean };
+  composio: { ms: number; found: boolean; toolkit_slug?: string; managed: boolean | "unknown"; page_url?: string };
+  structure: { ms: number; repaired: boolean; sources_offered: number; sources_kept: number };
+  verify: { ms: number; summary: string; checks: { url: string; status: UrlStatus; http_status?: number; reason?: string }[] };
+  total_ms: number;
+}
+
+export interface ShowcaseRun {
+  guide: OAuthGuide;
+  trace: RunTrace;
+}

@@ -40,7 +40,7 @@ export default function About() {
   return (
     <div className="mx-auto max-w-3xl space-y-10 px-4 py-12 sm:px-6">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight">About</h1>
+        <h1 className="font-display text-[34px] leading-[1.08] tracking-[-0.03em] sm:text-[44px]">About</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-muted">
           AI agent builders on Composio usually start on Composio-managed OAuth apps. They need their own provider OAuth app when Composio has no managed
           app (bring your own OAuth), when they want their own branding on the consent screen, or when they need custom scopes, dedicated rate limits, or an

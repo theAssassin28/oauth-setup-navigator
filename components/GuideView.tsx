@@ -17,10 +17,10 @@ function SectionTitle({ children, id }: { children: React.ReactNode; id: string 
   );
 }
 
-export function GuideView({ guide }: { guide: OAuthGuide }) {
+export function GuideView({ guide, showTopBar = true }: { guide: OAuthGuide; showTopBar?: boolean }) {
   return (
     <article className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-      <GuideTopBar guide={guide} />
+      {showTopBar ? <GuideTopBar guide={guide} /> : null}
       <NextActionBanner text={guide.next_action} />
       <TriageCallout ctx={guide.composio_context} />
       <Scorecard guide={guide} />
@@ -70,7 +70,7 @@ export function GuideView({ guide }: { guide: OAuthGuide }) {
                     </a>
                   ) : null}
                   {s.gotcha ? (
-                    <div className="mt-3 flex gap-2 rounded-lg border border-warn/30 bg-warn-soft px-3 py-2 text-sm">
+                    <div className="mt-3 flex gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
                       <Lightbulb className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
                       <p><span className="font-semibold text-warn">Gotcha: </span>{s.gotcha}</p>
                     </div>
@@ -127,11 +127,11 @@ export function GuideView({ guide }: { guide: OAuthGuide }) {
             {guide.field_notes.map((f, i) => (
               <div key={i} className="grid gap-3 rounded-xl border border-border bg-bg p-4 md:grid-cols-2">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Docs say</p>
+                  <p className="eyebrow text-subtle">Docs say</p>
                   <p className="mt-1 text-sm">{f.docs_say}</p>
                 </div>
                 <div>
-                  <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-ok">
+                  <p className="flex items-center gap-1 eyebrow text-ok">
                     <NotebookPen className="size-3.5" aria-hidden /> Reality · {f.verified_on}
                   </p>
                   <p className="mt-1 text-sm">{f.reality}</p>

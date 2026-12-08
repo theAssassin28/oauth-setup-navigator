@@ -4,7 +4,8 @@ import { getGuide, isCurated, isFresh, saveGuide } from "@/lib/guideStore";
 import { checkRateLimit, clientIp, LIVE_LIMIT } from "@/lib/rateLimit";
 import { hasGeminiKey } from "@/lib/gemini";
 import { resolveQuery, runPipeline, PipelineError } from "@/lib/pipeline";
-import type { PipelineEvent } from "@/lib/types";
+import type { PipelineEvent, RunTrace } from "@/lib/types";
+import { SHOWCASE_SLUG, saveLatestRun } from "@/lib/showcase";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -12,6 +13,8 @@ export const runtime = "nodejs";
 const Body = z.object({
   query: z.string().trim().min(1, "Enter an app name or website").max(120),
   force: z.boolean().optional(),
+  /** Run the showcase app live even though it also has a curated guide. */
+  showcase: z.boolean().optional(),
 });
 
 function ndjson(events: PipelineEvent[]): Response {
@@ -33,7 +36,9 @@ export async function POST(req: NextRequest) {
   if (!slug) return Response.json({ error: "Couldn't turn that into an app name" }, { status: 400 });
 
   // 1. Cache: curated guides always; live guides < 7 days old unless force.
-  const existing = await getGuide(slug);
+  const showcase = body.showcase === true && slug === SHOWCASE_SLUG;
+  if (body.showcase && !showcase) return Response.json({ error: `Only ${SHOWCASE_SLUG} runs in showcase mode` }, { status: 400 });
+  const existing = showcase ? null : await getGuide(slug);
   if (existing && (isCurated(slug) || (!body.force && isFresh(existing)))) {
     return ndjson([{ stage: "cached", status: "done", message: isCurated(slug) ? "Curated guide" : "Cached guide (< 7 days old)", guide: existing }]);
   }
@@ -70,14 +75,16 @@ export async function POST(req: NextRequest) {
         }
       };
       try {
-        const guide = await runPipeline({ query: name, emit: send });
+        let trace: RunTrace | null = null;
+        const guide = await runPipeline({ query: name, emit: send, onTrace: (t) => (trace = t) });
         try {
-          await saveGuide(guide);
+          if (showcase && trace) await saveLatestRun({ guide, trace });
+          else await saveGuide(guide);
         } catch (e) {
           console.error("[generate] save failed", e instanceof Error ? e.message : e);
           send({ stage: "verify", status: "progress", message: "Guide generated but couldn't be saved. The share link may not work." });
         }
-        send({ stage: "complete", status: "done", message: "Guide ready", guide });
+        send({ stage: "complete", status: "done", message: "Guide ready", guide, ...(showcase ? { data: { trace } } : {}) });
       } catch (e) {
         if (!(e instanceof PipelineError)) {
           console.error("[generate] pipeline crashed", e instanceof Error ? e.message : e);

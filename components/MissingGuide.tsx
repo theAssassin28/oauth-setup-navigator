@@ -21,7 +21,7 @@ export function MissingGuide({ slug, name }: { slug: string; name: string }) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-16 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">No guide for “{name}” yet</h1>
+      <h1 className="font-display text-[30px] leading-[1.1] tracking-[-0.028em]">No guide for “{name}” yet</h1>
       <p className="text-muted">
         This link points to a guide that hasn&apos;t been generated, or whose live guide expired. You can run the research agent now. It takes about 15–20 seconds.
       </p>
@@ -30,7 +30,7 @@ export function MissingGuide({ slug, name }: { slug: string; name: string }) {
           type="button"
           onClick={go}
           disabled={state.running}
-          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50"
+          className="btn-primary"
         >
           <Sparkles className="size-4" aria-hidden /> {state.running ? "Generating…" : `Generate live guide for ${name}`}
         </button>
