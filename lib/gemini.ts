@@ -39,6 +39,16 @@ export function gemini(): GoogleGenAI {
   return client;
 }
 
+/** Every research model refused with a quota error, so retrying within the day won't help. */
+export class AllModelsExhaustedError extends Error {
+  constructor(models: string[]) {
+    super(
+      `Every research model (${models.join(", ")}) has used its daily Gemini free-tier quota for Google Search. It resets at midnight Pacific time. Curated and cached guides still work.`,
+    );
+    this.name = "AllModelsExhaustedError";
+  }
+}
+
 /** True for errors worth retrying: per-minute quota (429) and overload (503). */
 export function isTransient(e: unknown): boolean {
   const msg = e instanceof Error ? e.message : String(e);
@@ -72,7 +82,7 @@ export function describeGeminiError(e: unknown): string {
   if (e instanceof MissingKeyError) return e.message;
   const msg = e instanceof Error ? e.message : String(e);
   // PipelineError messages were already described; don't re-classify them.
-  if (e instanceof Error && e.name === "PipelineError") return msg;
+  if (e instanceof Error && (e.name === "PipelineError" || e.name === "AllModelsExhaustedError")) return msg;
   if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")) return "The model call timed out.";
   if (/PerDay/i.test(msg)) {
     const limit = msg.match(/"quotaValue"\s*:\s*"(\d+)"/)?.[1];

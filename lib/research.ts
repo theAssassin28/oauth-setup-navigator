@@ -1,4 +1,4 @@
-import { gemini, RESEARCH_FALLBACKS, researchModel, withRetry } from "./gemini";
+import { AllModelsExhaustedError, gemini, RESEARCH_FALLBACKS, researchModel, withRetry } from "./gemini";
 
 /**
  * Stage 1: grounded research. Google Search tool ON, JSON mode OFF.
@@ -162,7 +162,10 @@ export async function runResearch(query: string, website: string | undefined, ti
       break;
     } catch (e) {
       const quota = /429|RESOURCE_EXHAUSTED/i.test(e instanceof Error ? e.message : String(e));
-      if (!quota || m === models.length - 1 || deadline - Date.now() < 10_000) throw e;
+      if (!quota) throw e;
+      // Quota everywhere we could try: say so plainly instead of "try again in a minute".
+      if (m === models.length - 1) throw new AllModelsExhaustedError(models);
+      if (deadline - Date.now() < 10_000) throw e;
     }
   }
   const first = res;
