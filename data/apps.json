@@ -1,0 +1,702 @@
+[
+  {
+    "name": "GitHub",
+    "slug": "github",
+    "website": "https://github.com",
+    "category": "Developer Tools",
+    "curated": true
+  },
+  {
+    "name": "GitLab",
+    "slug": "gitlab",
+    "website": "https://gitlab.com",
+    "category": "Developer Tools",
+    "curated": false
+  },
+  {
+    "name": "Bitbucket",
+    "slug": "bitbucket",
+    "website": "https://bitbucket.org",
+    "category": "Developer Tools",
+    "curated": false
+  },
+  {
+    "name": "Linear",
+    "slug": "linear",
+    "website": "https://linear.app",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "Jira",
+    "slug": "jira",
+    "website": "https://www.atlassian.com/software/jira",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "Confluence",
+    "slug": "confluence",
+    "website": "https://www.atlassian.com/software/confluence",
+    "category": "Knowledge Base",
+    "curated": false
+  },
+  {
+    "name": "Asana",
+    "slug": "asana",
+    "website": "https://asana.com",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "Trello",
+    "slug": "trello",
+    "website": "https://trello.com",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "Monday.com",
+    "slug": "monday",
+    "website": "https://monday.com",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "ClickUp",
+    "slug": "clickup",
+    "website": "https://clickup.com",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "Notion",
+    "slug": "notion",
+    "website": "https://notion.so",
+    "category": "Knowledge Base",
+    "curated": false
+  },
+  {
+    "name": "Airtable",
+    "slug": "airtable",
+    "website": "https://airtable.com",
+    "category": "Database",
+    "curated": false
+  },
+  {
+    "name": "Coda",
+    "slug": "coda",
+    "website": "https://coda.io",
+    "category": "Knowledge Base",
+    "curated": false
+  },
+  {
+    "name": "Basecamp",
+    "slug": "basecamp",
+    "website": "https://basecamp.com",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "Todoist",
+    "slug": "todoist",
+    "website": "https://todoist.com",
+    "category": "Productivity",
+    "curated": false
+  },
+  {
+    "name": "Wrike",
+    "slug": "wrike",
+    "website": "https://wrike.com",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "Smartsheet",
+    "slug": "smartsheet",
+    "website": "https://smartsheet.com",
+    "category": "Project Management",
+    "curated": false
+  },
+  {
+    "name": "Miro",
+    "slug": "miro",
+    "website": "https://miro.com",
+    "category": "Collaboration",
+    "curated": false
+  },
+  {
+    "name": "Figma",
+    "slug": "figma",
+    "website": "https://figma.com",
+    "category": "Design",
+    "curated": false
+  },
+  {
+    "name": "Canva",
+    "slug": "canva",
+    "website": "https://canva.com",
+    "category": "Design",
+    "curated": false
+  },
+  {
+    "name": "Slack",
+    "slug": "slack",
+    "website": "https://slack.com",
+    "category": "Communication",
+    "curated": true
+  },
+  {
+    "name": "Microsoft Teams",
+    "slug": "microsoft-teams",
+    "website": "https://www.microsoft.com/microsoft-teams",
+    "category": "Communication",
+    "curated": false
+  },
+  {
+    "name": "Discord",
+    "slug": "discord",
+    "website": "https://discord.com",
+    "category": "Communication",
+    "curated": false
+  },
+  {
+    "name": "Zoom",
+    "slug": "zoom",
+    "website": "https://zoom.us",
+    "category": "Communication",
+    "curated": false
+  },
+  {
+    "name": "Webex",
+    "slug": "webex",
+    "website": "https://webex.com",
+    "category": "Communication",
+    "curated": false
+  },
+  {
+    "name": "Gmail",
+    "slug": "gmail",
+    "website": "https://mail.google.com",
+    "category": "Email",
+    "curated": true
+  },
+  {
+    "name": "Outlook",
+    "slug": "outlook",
+    "website": "https://outlook.com",
+    "category": "Email",
+    "curated": false
+  },
+  {
+    "name": "Google Calendar",
+    "slug": "google-calendar",
+    "website": "https://calendar.google.com",
+    "category": "Calendar",
+    "curated": false
+  },
+  {
+    "name": "Google Drive",
+    "slug": "google-drive",
+    "website": "https://drive.google.com",
+    "category": "File Storage",
+    "curated": false
+  },
+  {
+    "name": "Google Sheets",
+    "slug": "google-sheets",
+    "website": "https://sheets.google.com",
+    "category": "Productivity",
+    "curated": false
+  },
+  {
+    "name": "Google Docs",
+    "slug": "google-docs",
+    "website": "https://docs.google.com",
+    "category": "Productivity",
+    "curated": false
+  },
+  {
+    "name": "YouTube",
+    "slug": "youtube",
+    "website": "https://youtube.com",
+    "category": "Social Media",
+    "curated": false
+  },
+  {
+    "name": "Microsoft OneDrive",
+    "slug": "microsoft-onedrive",
+    "website": "https://onedrive.live.com",
+    "category": "File Storage",
+    "curated": false
+  },
+  {
+    "name": "SharePoint",
+    "slug": "sharepoint",
+    "website": "https://www.microsoft.com/microsoft-365/sharepoint",
+    "category": "File Storage",
+    "curated": false
+  },
+  {
+    "name": "Dropbox",
+    "slug": "dropbox",
+    "website": "https://dropbox.com",
+    "category": "File Storage",
+    "curated": false
+  },
+  {
+    "name": "Box",
+    "slug": "box",
+    "website": "https://box.com",
+    "category": "File Storage",
+    "curated": false
+  },
+  {
+    "name": "Calendly",
+    "slug": "calendly",
+    "website": "https://calendly.com",
+    "category": "Scheduling",
+    "curated": false
+  },
+  {
+    "name": "Cal.com",
+    "slug": "cal",
+    "website": "https://cal.com",
+    "category": "Scheduling",
+    "curated": false
+  },
+  {
+    "name": "Typeform",
+    "slug": "typeform",
+    "website": "https://typeform.com",
+    "category": "Forms",
+    "curated": false
+  },
+  {
+    "name": "Jotform",
+    "slug": "jotform",
+    "website": "https://jotform.com",
+    "category": "Forms",
+    "curated": false
+  },
+  {
+    "name": "SurveyMonkey",
+    "slug": "surveymonkey",
+    "website": "https://surveymonkey.com",
+    "category": "Forms",
+    "curated": false
+  },
+  {
+    "name": "DocuSign",
+    "slug": "docusign",
+    "website": "https://docusign.com",
+    "category": "E-Signature",
+    "curated": false
+  },
+  {
+    "name": "Dropbox Sign",
+    "slug": "dropbox-sign",
+    "website": "https://sign.dropbox.com",
+    "category": "E-Signature",
+    "curated": false
+  },
+  {
+    "name": "PandaDoc",
+    "slug": "pandadoc",
+    "website": "https://pandadoc.com",
+    "category": "E-Signature",
+    "curated": false
+  },
+  {
+    "name": "Salesforce",
+    "slug": "salesforce",
+    "website": "https://salesforce.com",
+    "category": "CRM",
+    "curated": false
+  },
+  {
+    "name": "HubSpot",
+    "slug": "hubspot",
+    "website": "https://hubspot.com",
+    "category": "CRM",
+    "curated": false
+  },
+  {
+    "name": "Pipedrive",
+    "slug": "pipedrive",
+    "website": "https://pipedrive.com",
+    "category": "CRM",
+    "curated": false
+  },
+  {
+    "name": "Zoho CRM",
+    "slug": "zoho-crm",
+    "website": "https://www.zoho.com/crm",
+    "category": "CRM",
+    "curated": false
+  },
+  {
+    "name": "Attio",
+    "slug": "attio",
+    "website": "https://attio.com",
+    "category": "CRM",
+    "curated": false
+  },
+  {
+    "name": "Close",
+    "slug": "close",
+    "website": "https://close.com",
+    "category": "CRM",
+    "curated": false
+  },
+  {
+    "name": "Copper",
+    "slug": "copper",
+    "website": "https://copper.com",
+    "category": "CRM",
+    "curated": false
+  },
+  {
+    "name": "Freshsales",
+    "slug": "freshsales",
+    "website": "https://www.freshworks.com/crm",
+    "category": "CRM",
+    "curated": false
+  },
+  {
+    "name": "Zendesk",
+    "slug": "zendesk",
+    "website": "https://zendesk.com",
+    "category": "Customer Support",
+    "curated": false
+  },
+  {
+    "name": "Intercom",
+    "slug": "intercom",
+    "website": "https://intercom.com",
+    "category": "Customer Support",
+    "curated": false
+  },
+  {
+    "name": "Freshdesk",
+    "slug": "freshdesk",
+    "website": "https://freshdesk.com",
+    "category": "Customer Support",
+    "curated": false
+  },
+  {
+    "name": "Help Scout",
+    "slug": "help-scout",
+    "website": "https://helpscout.com",
+    "category": "Customer Support",
+    "curated": false
+  },
+  {
+    "name": "Front",
+    "slug": "front",
+    "website": "https://front.com",
+    "category": "Customer Support",
+    "curated": false
+  },
+  {
+    "name": "Gorgias",
+    "slug": "gorgias",
+    "website": "https://gorgias.com",
+    "category": "Customer Support",
+    "curated": false
+  },
+  {
+    "name": "Mailchimp",
+    "slug": "mailchimp",
+    "website": "https://mailchimp.com",
+    "category": "Marketing",
+    "curated": false
+  },
+  {
+    "name": "Klaviyo",
+    "slug": "klaviyo",
+    "website": "https://klaviyo.com",
+    "category": "Marketing",
+    "curated": false
+  },
+  {
+    "name": "Constant Contact",
+    "slug": "constant-contact",
+    "website": "https://constantcontact.com",
+    "category": "Marketing",
+    "curated": false
+  },
+  {
+    "name": "ActiveCampaign",
+    "slug": "activecampaign",
+    "website": "https://activecampaign.com",
+    "category": "Marketing",
+    "curated": false
+  },
+  {
+    "name": "SendGrid",
+    "slug": "sendgrid",
+    "website": "https://sendgrid.com",
+    "category": "Email",
+    "curated": false
+  },
+  {
+    "name": "Apollo",
+    "slug": "apollo",
+    "website": "https://apollo.io",
+    "category": "Sales",
+    "curated": false
+  },
+  {
+    "name": "Outreach",
+    "slug": "outreach",
+    "website": "https://outreach.io",
+    "category": "Sales",
+    "curated": false
+  },
+  {
+    "name": "Salesloft",
+    "slug": "salesloft",
+    "website": "https://salesloft.com",
+    "category": "Sales",
+    "curated": false
+  },
+  {
+    "name": "Gong",
+    "slug": "gong",
+    "website": "https://gong.io",
+    "category": "Sales",
+    "curated": false
+  },
+  {
+    "name": "Stripe",
+    "slug": "stripe",
+    "website": "https://stripe.com",
+    "category": "Payments",
+    "curated": false
+  },
+  {
+    "name": "PayPal",
+    "slug": "paypal",
+    "website": "https://paypal.com",
+    "category": "Payments",
+    "curated": false
+  },
+  {
+    "name": "Square",
+    "slug": "square",
+    "website": "https://squareup.com",
+    "category": "Payments",
+    "curated": false
+  },
+  {
+    "name": "Xero",
+    "slug": "xero",
+    "website": "https://xero.com",
+    "category": "Accounting",
+    "curated": true
+  },
+  {
+    "name": "QuickBooks",
+    "slug": "quickbooks",
+    "website": "https://quickbooks.intuit.com",
+    "category": "Accounting",
+    "curated": false
+  },
+  {
+    "name": "FreshBooks",
+    "slug": "freshbooks",
+    "website": "https://freshbooks.com",
+    "category": "Accounting",
+    "curated": false
+  },
+  {
+    "name": "Zoho Books",
+    "slug": "zoho-books",
+    "website": "https://www.zoho.com/books",
+    "category": "Accounting",
+    "curated": false
+  },
+  {
+    "name": "Brex",
+    "slug": "brex",
+    "website": "https://brex.com",
+    "category": "Finance",
+    "curated": false
+  },
+  {
+    "name": "Ramp",
+    "slug": "ramp",
+    "website": "https://ramp.com",
+    "category": "Finance",
+    "curated": false
+  },
+  {
+    "name": "Gusto",
+    "slug": "gusto",
+    "website": "https://gusto.com",
+    "category": "HR & Payroll",
+    "curated": false
+  },
+  {
+    "name": "Deel",
+    "slug": "deel",
+    "website": "https://deel.com",
+    "category": "HR & Payroll",
+    "curated": false
+  },
+  {
+    "name": "Rippling",
+    "slug": "rippling",
+    "website": "https://rippling.com",
+    "category": "HR & Payroll",
+    "curated": false
+  },
+  {
+    "name": "BambooHR",
+    "slug": "bamboohr",
+    "website": "https://bamboohr.com",
+    "category": "HR & Payroll",
+    "curated": false
+  },
+  {
+    "name": "Workday",
+    "slug": "workday",
+    "website": "https://workday.com",
+    "category": "HR & Payroll",
+    "curated": false
+  },
+  {
+    "name": "Greenhouse",
+    "slug": "greenhouse",
+    "website": "https://greenhouse.com",
+    "category": "Recruiting",
+    "curated": false
+  },
+  {
+    "name": "Lever",
+    "slug": "lever",
+    "website": "https://lever.co",
+    "category": "Recruiting",
+    "curated": false
+  },
+  {
+    "name": "Shopify",
+    "slug": "shopify",
+    "website": "https://shopify.com",
+    "category": "E-commerce",
+    "curated": false
+  },
+  {
+    "name": "WooCommerce",
+    "slug": "woocommerce",
+    "website": "https://woocommerce.com",
+    "category": "E-commerce",
+    "curated": false
+  },
+  {
+    "name": "BigCommerce",
+    "slug": "bigcommerce",
+    "website": "https://bigcommerce.com",
+    "category": "E-commerce",
+    "curated": false
+  },
+  {
+    "name": "Amazon Seller Central",
+    "slug": "amazon-seller-central",
+    "website": "https://sellercentral.amazon.com",
+    "category": "E-commerce",
+    "curated": false
+  },
+  {
+    "name": "X",
+    "slug": "x",
+    "website": "https://x.com",
+    "category": "Social Media",
+    "curated": true
+  },
+  {
+    "name": "LinkedIn",
+    "slug": "linkedin",
+    "website": "https://linkedin.com",
+    "category": "Social Media",
+    "curated": false
+  },
+  {
+    "name": "Facebook",
+    "slug": "facebook",
+    "website": "https://facebook.com",
+    "category": "Social Media",
+    "curated": false
+  },
+  {
+    "name": "Instagram",
+    "slug": "instagram",
+    "website": "https://instagram.com",
+    "category": "Social Media",
+    "curated": false
+  },
+  {
+    "name": "Reddit",
+    "slug": "reddit",
+    "website": "https://reddit.com",
+    "category": "Social Media",
+    "curated": false
+  },
+  {
+    "name": "TikTok",
+    "slug": "tiktok",
+    "website": "https://tiktok.com",
+    "category": "Social Media",
+    "curated": false
+  },
+  {
+    "name": "Pinterest",
+    "slug": "pinterest",
+    "website": "https://pinterest.com",
+    "category": "Social Media",
+    "curated": false
+  },
+  {
+    "name": "Spotify",
+    "slug": "spotify",
+    "website": "https://spotify.com",
+    "category": "Media",
+    "curated": false
+  },
+  {
+    "name": "Strava",
+    "slug": "strava",
+    "website": "https://strava.com",
+    "category": "Health & Fitness",
+    "curated": false
+  },
+  {
+    "name": "Webflow",
+    "slug": "webflow",
+    "website": "https://webflow.com",
+    "category": "Website Builder",
+    "curated": false
+  },
+  {
+    "name": "WordPress.com",
+    "slug": "wordpress",
+    "website": "https://wordpress.com",
+    "category": "Website Builder",
+    "curated": false
+  },
+  {
+    "name": "Vercel",
+    "slug": "vercel",
+    "website": "https://vercel.com",
+    "category": "Developer Tools",
+    "curated": false
+  },
+  {
+    "name": "Sentry",
+    "slug": "sentry",
+    "website": "https://sentry.io",
+    "category": "Developer Tools",
+    "curated": false
+  }
+]
