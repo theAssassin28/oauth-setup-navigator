@@ -69,6 +69,8 @@ Only one guide is built live by the agent: **Gmail** (`/live/gmail`). It's the m
 - **Re-run live** posts `{ query: "Gmail", force: true, showcase: true }` to `/api/generate`. That skips the curated cache for Gmail only, streams the four stages, and saves the result as the latest showcase run (`showcase:gmail` in Upstash, or in memory). It doesn't overwrite the curated guide. If the run fails (for example the daily quota), the page says so and keeps showing the recording.
 - The page ends with the audit's comparison against the hand-verified Gmail guide (2 of 7 fields match), which is the case for curating the other four.
 
+**Sample walkthrough** (`/walkthrough`, the button at the top right of every page): seven steps through one guide being built (search, research, probe, structure, verify, the answer, the audit), using the recorded Gmail run as fixed sample data. It makes no AI calls. Use Back/Next or the arrow keys.
+
 Design: Godly "arion" (dark, flat, monochrome, square cards, pill controls, Inter / Inter Display). Tokens are in `app/globals.css`; color is used only for meaning (ok / warn / danger).
 
 ## Key product and engineering decisions

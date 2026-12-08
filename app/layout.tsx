@@ -40,9 +40,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="sm:hidden">OAuth Navigator</span>
             </Link>
             <div className="ml-auto flex items-center gap-1 text-sm text-muted">
-              <Link href="/live/gmail" className="rounded-full px-3 py-2 hover:text-fg">Live run</Link>
+              <Link href="/live/gmail" className="hidden rounded-full px-3 py-2 hover:text-fg sm:inline">Live run</Link>
               <Link href="/audit" className="rounded-full px-3 py-2 hover:text-fg">Audit</Link>
               <Link href="/about" className="hidden rounded-full px-3 py-2 hover:text-fg sm:inline">About</Link>
+              <Link href="/walkthrough" className="ml-2 inline-flex min-h-9 items-center rounded-full bg-fg px-4 text-[13px] font-medium text-bg transition-colors duration-150 hover:bg-[#d4d4d4]">
+                <span className="hidden sm:inline">Sample walkthrough</span>
+                <span className="sm:hidden">Walkthrough</span>
+              </Link>
             </div>
           </nav>
         </header>
@@ -50,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-border">
           <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-4 py-8 text-xs text-subtle sm:px-6">
             <Link href="/about" className="hover:text-fg sm:hidden">About</Link>
+            <Link href="/live/gmail" className="hover:text-fg sm:hidden">Live run</Link>
             <span>
             Independent tool for developers building on Composio. Not affiliated with any provider. Verify dates on each guide; pricing and review queues change.</span>
           </div>
