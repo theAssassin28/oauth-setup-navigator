@@ -55,6 +55,8 @@ Vercel Hobby (free): import the repo, set the env vars below as **Environment Va
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | From a free Upstash Redis database (REST API section). Mark the token **Sensitive**. |
 | `GEMINI_MODEL`, `GEMINI_RESEARCH_MODEL` | Optional. Leave unset for the defaults. |
 
+**Function region:** `vercel.json` pins functions to `bom1` (Mumbai). On 2026-12-08, runs from the default US region got Google searches back with zero grounding links (5 queries, 0 chunks), while the same model returned 13–20 links locally. Mumbai is an experiment to rule out location; revert the file if it doesn't help.
+
 **Keeping the key server-side:** the key is only read in `lib/gemini.ts`, which only server code imports (the API route and scripts). `.env*` is gitignored except `.env.example`, which has empty values. `npm run build` runs `scripts/check-secrets.mjs` after `next build`, and the build fails if a Google API key pattern or the actual key or token value appears anywhere in `.next/static`.
 
 ---
