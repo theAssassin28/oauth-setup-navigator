@@ -71,6 +71,8 @@ export interface ResearchResult {
   /** How many model calls it took, and which one (1-based) was grounded; 0 = none. */
   attempts: number;
   groundedAttempt: number;
+  /** What the final response's grounding metadata contained, for debugging ungrounded runs. */
+  diagnostics: string;
   brief: string;
   sources: ResearchSource[];
   rawChunkCount: number;
@@ -192,9 +194,20 @@ export async function runResearch(query: string, website: string | undefined, ti
     sources.push({ url: r.url, title: r.title || new URL(r.url).hostname });
   }
 
+  const cand = res.candidates?.[0];
+  const diagnostics = [
+    `finish=${cand?.finishReason ?? "?"}`,
+    `metadata=${meta ? "yes" : "no"}`,
+    `queries=${meta?.webSearchQueries?.length ?? 0}`,
+    `chunks=${meta?.groundingChunks?.length ?? 0}`,
+    `supports=${meta?.groundingSupports?.length ?? 0}`,
+    `entryPoint=${meta?.searchEntryPoint ? "yes" : "no"}`,
+    `retrieval=${meta?.retrievalMetadata ? JSON.stringify(meta.retrievalMetadata).slice(0, 80) : "none"}`,
+  ].join(" ");
   return {
     attempts,
     groundedAttempt,
+    diagnostics,
     brief,
     sources,
     rawChunkCount: chunks.length,

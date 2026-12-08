@@ -116,7 +116,7 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000, o
     action: `Grounded search with ${research.model} (${research.searchQueries.length} queries, ${research.attempts} attempt${research.attempts > 1 ? "s" : ""})`,
     result: research.groundedAttempt
       ? `${research.sources.length} sources resolved from ${research.rawChunkCount} grounding chunks${research.groundedAttempt > 1 ? ` (grounded on attempt ${research.groundedAttempt})` : ""}; ${research.droppedRedirects} unresolvable redirects dropped`
-      : `No grounded sources after ${research.attempts} attempts; provider claims without a live check are marked unverified`,
+      : `No grounded sources after ${research.attempts} attempts (${research.diagnostics}); provider claims without a live check are marked unverified`,
     ms: research.ms,
   });
   emit({ stage: "research", status: "done", message: `${research.sources.length} sources found`, data: { queries: research.searchQueries } });

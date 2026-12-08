@@ -169,10 +169,11 @@ export function evidenceFor(claimed: string, ids: string[], text: string, source
 }
 
 /** Labels for claims that carry no source ids (blockers, artifact): official_docs needs provider sources to exist at all. */
-function uncitedConfidence(claimed: string, text: string, sources: GuideSource[]): Conf {
+export function uncitedConfidence(claimed: string, text: string, sources: GuideSource[]): Conf {
   const c = asConfidence(claimed);
   if (c !== "official_docs") return c;
-  const official = sources.some((s) => s.type === "official");
+  // The pinned discovery document proves endpoints, not review processes or prices.
+  const official = sources.some((s) => s.type === "official" && !s.url.includes("/.well-known/"));
   const composio = sources.some((s) => s.type === "composio");
   return official || (composio && mentionsComposio(text)) ? c : "unverified";
 }

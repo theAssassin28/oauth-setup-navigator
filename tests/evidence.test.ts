@@ -41,3 +41,11 @@ test("a pinned discovery document keeps its stated official type on another doma
   assert.equal(typeOf("accounts.google.com"), "official");
   assert.equal(typeOf("composio.dev"), "composio");
 });
+
+test("uncited official claims need a researched official page, not just the discovery document", async () => {
+  const { uncitedConfidence } = await import("../lib/structure");
+  const discoveryOnly: GuideSource[] = [{ ...src("s1", "official"), url: "https://api.gusto.com/.well-known/openid-configuration" }, src("s2", "composio")];
+  assert.equal(uncitedConfidence("official_docs", "Production access needs a security review", discoveryOnly), "unverified");
+  assert.equal(uncitedConfidence("official_docs", "Production access needs a security review", mixed), "official_docs");
+  assert.equal(uncitedConfidence("community", "anything", discoveryOnly), "community");
+});
