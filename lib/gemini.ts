@@ -1,13 +1,19 @@
 import { GoogleGenAI } from "@google/genai";
 
+/** Stage 3 (JSON mode, no tools): cheapest stable Flash-family model. */
 export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+/**
+ * Stage 1 (Search grounding): Gemini 3+ grounding is paid-only (429 on free keys), while
+ * gemini-2.5-flash-lite still includes free grounded requests (500/day). Verified 2026-12-08.
+ */
+export const DEFAULT_RESEARCH_MODEL = "gemini-2.5-flash-lite";
 
 export function structureModel(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
 }
 
 export function researchModel(): string {
-  return process.env.GEMINI_RESEARCH_MODEL?.trim() || structureModel();
+  return process.env.GEMINI_RESEARCH_MODEL?.trim() || DEFAULT_RESEARCH_MODEL;
 }
 
 let client: GoogleGenAI | null = null;
@@ -26,16 +32,53 @@ export function hasGeminiKey(): boolean {
 export function gemini(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) throw new MissingKeyError();
-  client ??= new GoogleGenAI({ apiKey });
+  // v1beta: the v1 endpoint rejects the googleSearch tool on 2.5 models.
+  client ??= new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
   return client;
+}
+
+/** True for errors worth retrying: per-minute quota (429) and overload (503). */
+export function isTransient(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /\b(429|503)\b|RESOURCE_EXHAUSTED|UNAVAILABLE|high demand/i.test(msg) && !/per day|PerDay/i.test(msg);
+}
+
+function retryDelayMs(e: unknown, attempt: number): number {
+  const msg = e instanceof Error ? e.message : String(e);
+  const s = msg.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/)?.[1];
+  return s ? Math.ceil(Number(s) * 1000) + 250 : [2_000, 5_000, 10_000][attempt] ?? 10_000;
+}
+
+/**
+ * Run a Gemini call with up to `maxRetries` retries on transient errors, never past `deadline`
+ * (epoch ms). `fn` receives the ms left so it can size its own AbortSignal.
+ */
+export async function withRetry<T>(fn: (msLeft: number) => Promise<T>, deadline: number, maxRetries = 2): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn(deadline - Date.now());
+    } catch (e) {
+      const wait = retryDelayMs(e, attempt);
+      if (attempt >= maxRetries || !isTransient(e) || Date.now() + wait + 5_000 > deadline) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
 }
 
 /** Turn SDK/network errors into short, user-safe messages (never echoes keys). */
 export function describeGeminiError(e: unknown): string {
   if (e instanceof MissingKeyError) return e.message;
   const msg = e instanceof Error ? e.message : String(e);
+  // PipelineError messages were already described; don't re-classify them.
+  if (e instanceof Error && e.name === "PipelineError") return msg;
   if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")) return "The model call timed out.";
-  if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) return "Gemini quota or rate limit reached. Try again later.";
+  if (/PerDay/i.test(msg)) {
+    const limit = msg.match(/"quotaValue"\s*:\s*"(\d+)"/)?.[1];
+    const secs = Number(msg.match(/"retryDelay"\s*:\s*"(\d+)/)?.[1] ?? 0);
+    return `The daily Gemini free-tier quota${limit ? ` (${limit} requests per model)` : ""} is used up${secs ? `; it resets in about ${Math.ceil(secs / 3600)} h` : ""}. Curated and cached guides still work.`;
+  }
+  if (/503|UNAVAILABLE|high demand/i.test(msg)) return "Gemini is overloaded right now (503). Try again in a minute.";
+  if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) return "Gemini rate limit reached. Try again in a minute.";
   if (/search|grounding/i.test(msg) && /free|tier|not (available|supported)/i.test(msg))
     return "Google Search grounding isn't available for this key/model (Gemini 3+ grounding requires a paid tier).";
   if (/API key|PERMISSION_DENIED|401|403/i.test(msg)) return "Gemini rejected the API key.";

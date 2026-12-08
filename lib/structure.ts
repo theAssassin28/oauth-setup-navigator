@@ -1,7 +1,8 @@
-import { gemini, structureModel } from "./gemini";
+import { gemini, structureModel, withRetry } from "./gemini";
 import { OAuthGuideSchema, formatZodError } from "./schema";
 import { COMPOSIO_MIGRATION_WARNING, COMPOSIO_REDIRECT_URI_NOTE } from "./composio";
 import { probeToPrompt } from "./probe";
+import { composioToPrompt, type ComposioLookup } from "./composioLookup";
 import type { GuideSource, LiveProbeData, OAuthGuide } from "./types";
 
 /**
@@ -110,18 +111,19 @@ const SYSTEM = `You convert a research brief into a developer guide for register
 
 Rules:
 - Use ONLY facts in the RESEARCH BRIEF, SOURCES, and PROBE blocks. Never invent URLs, wait times, caps, prices, or scope names.
-- PROBE data marked "VERIFIED LIVE: ground truth" overrides the brief.
+- PROBE and COMPOSIO TOOLKIT blocks marked "VERIFIED LIVE" are ground truth and override the brief.
 - confidence: "official_docs" for facts tagged [OFFICIAL] or [COMPOSIO]; "community" for [COMMUNITY]; "unverified" for [UNVERIFIED] or anything uncertain.
 - source_ids must be ids from SOURCES (e.g. "s1"). Use [] if no source supports the claim, and then confidence must be "unverified".
 - If a metric is NOT FOUND, say so plainly in its value (e.g. "Not documented") with confidence "unverified".
 - Put every NOT FOUND / UNVERIFIED item that matters into could_not_verify.
-- managed_auth_available: "yes" only if Composio docs state Composio-managed OAuth exists for this toolkit; "no" only if they state it doesn't; otherwise "unknown".
+- managed_auth_available: follow the COMPOSIO TOOLKIT block if it states Yes/No; otherwise "yes"/"no" only if Composio docs in the brief state it, else "unknown". The triage_recommendation must agree with it.
 - difficulty: Easy = self-serve, no review. Medium = self-serve but caps/distribution/review for scale. Hard = mandatory security/verification review for common scopes. Gated = paywall or approval required before any use.
+- portal_url: set it only on the step where the developer first opens that page; leave it empty on later steps on the same page.
 - Steps: 4-8 concrete steps, in order. Include a step to copy the Redirect URI from the Composio Auth Config form into the provider app. actor "human" for logins, forms, approvals, payments; "agent_assisted" for things an agent can draft or look up.
 - agent_can_prepare / human_required: 3-5 items each, specific to this provider.
 - Plain, direct language. No marketing words.`;
 
-export function buildStructurePrompt(args: { query: string; brief: string; sources: GuideSource[]; probe: LiveProbeData }): string {
+export function buildStructurePrompt(args: { query: string; brief: string; sources: GuideSource[]; probe: LiveProbeData; composio?: ComposioLookup }): string {
   const src = args.sources.length
     ? args.sources.map((s) => `${s.id} | ${s.type} | ${s.label} | ${s.url}`).join("\n")
     : "(no sources were returned by search)";
@@ -132,7 +134,7 @@ ${src}
 
 PROBE:
 ${probeToPrompt(args.probe)}
-
+${args.composio ? `\n${composioToPrompt(args.composio)}\n` : ""}
 RESEARCH BRIEF:
 ${args.brief}`;
 }
@@ -144,14 +146,16 @@ function asConfidence(v: string): OAuthGuide["steps"][number]["confidence"] {
 /** Deterministic repairs that don't need a model: unknown ids, numbering, empty optionals. */
 export function assembleGuide(
   draft: Draft,
-  ctx: { slug: string; query: string; sources: GuideSource[]; probe: LiveProbeData; model: string; website?: string },
+  ctx: { slug: string; query: string; sources: GuideSource[]; probe: LiveProbeData; model: string; website?: string; composio?: ComposioLookup },
 ): OAuthGuide {
   const ids = new Set(ctx.sources.map((s) => s.id));
   const keep = (x?: string[]) => (x ?? []).filter((id) => ids.has(id));
   const metric = (m: Draft["setup_effort"]) => {
-    const source_ids = keep(m.source_ids);
+    const value = m.value?.trim() || "Not documented";
+    // "Not documented" is an absence of evidence: never label it as sourced.
+    const source_ids = /^not (documented|found)/i.test(value) ? [] : keep(m.source_ids);
     const confidence = source_ids.length ? asConfidence(m.confidence) : "unverified";
-    return { value: m.value?.trim() || "Not documented", confidence, ...(source_ids.length ? { source_ids } : {}) };
+    return { value, confidence, ...(source_ids.length ? { source_ids } : {}) };
   };
   const safeUrl = (u?: string) => {
     if (!u) return undefined;
@@ -175,6 +179,16 @@ export function assembleGuide(
     tested_live.push(`No .well-known OAuth/OpenID discovery document on ${ctx.probe.domains_tried.length} probed domain(s)`);
   }
 
+  if (ctx.composio?.found) {
+    const m = ctx.composio.managed;
+    tested_live.push(
+      `Composio toolkit page ${ctx.composio.page_url} fetched live: managed OAuth ${m === "unknown" ? "not stated" : m ? "available" : "not available (bring your own)"}`,
+    );
+  } else if (ctx.composio) {
+    tested_live.push(`No Composio toolkit page found (tried ${ctx.composio.tried.join(", ")})`);
+  }
+
+  const seenPortals = new Set<string>();
   return {
     slug: ctx.slug,
     app_name: draft.app_name?.trim() || ctx.query,
@@ -185,7 +199,10 @@ export function assembleGuide(
     model: ctx.model,
     next_action: draft.next_action,
     composio_context: {
-      managed_auth_available: draft.managed_auth_available === "yes" ? true : draft.managed_auth_available === "no" ? false : "unknown",
+      managed_auth_available:
+        ctx.composio?.found && ctx.composio.managed !== "unknown"
+          ? ctx.composio.managed
+          : draft.managed_auth_available === "yes" ? true : draft.managed_auth_available === "no" ? false : "unknown",
       triage_recommendation: draft.triage_recommendation,
       migration_warning: COMPOSIO_MIGRATION_WARNING,
       redirect_uri_note: COMPOSIO_REDIRECT_URI_NOTE,
@@ -203,7 +220,9 @@ export function assembleGuide(
     },
     steps: (draft.steps ?? []).map((s, i) => {
       const source_ids = keep(s.source_ids);
-      const portal = safeUrl(s.portal_url);
+      let portal = safeUrl(s.portal_url);
+      if (portal && seenPortals.has(portal)) portal = undefined; // only on the first step that opens it
+      if (portal) seenPortals.add(portal);
       return {
         step_number: i + 1,
         title: s.title,
@@ -256,17 +275,21 @@ export class StructureError extends Error {
 }
 
 async function callModel(contents: string, timeoutMs: number): Promise<Draft> {
-  const res = await gemini().models.generateContent({
-    model: structureModel(),
-    contents,
-    config: {
-      systemInstruction: SYSTEM,
-      responseMimeType: "application/json",
-      responseJsonSchema: DRAFT_JSON_SCHEMA,
-      temperature: 0.1,
-      abortSignal: AbortSignal.timeout(timeoutMs),
-    },
-  });
+  const res = await withRetry(
+    (msLeft) =>
+      gemini().models.generateContent({
+        model: structureModel(),
+        contents,
+        config: {
+          systemInstruction: SYSTEM,
+          responseMimeType: "application/json",
+          responseJsonSchema: DRAFT_JSON_SCHEMA,
+          temperature: 0.1,
+          abortSignal: AbortSignal.timeout(Math.max(3_000, msLeft)),
+        },
+      }),
+    Date.now() + timeoutMs,
+  );
   const text = res.text ?? "";
   try {
     return JSON.parse(text) as Draft;
@@ -276,13 +299,13 @@ async function callModel(contents: string, timeoutMs: number): Promise<Draft> {
 }
 
 export async function runStructure(
-  args: { slug: string; query: string; website?: string; brief: string; sources: GuideSource[]; probe: LiveProbeData },
+  args: { slug: string; query: string; website?: string; brief: string; sources: GuideSource[]; probe: LiveProbeData; composio?: ComposioLookup },
   opts: { timeoutMs?: number; repairBudgetMs?: number } = {},
 ): Promise<StructureResult> {
   const t0 = Date.now();
   const model = structureModel();
   const prompt = buildStructurePrompt(args);
-  const ctx = { slug: args.slug, query: args.query, sources: args.sources, probe: args.probe, model, website: args.website };
+  const ctx = { slug: args.slug, query: args.query, sources: args.sources, probe: args.probe, model, website: args.website, composio: args.composio };
 
   let draft: Draft;
   let firstError = "";

@@ -1,0 +1,184 @@
+{
+  "slug": "xero",
+  "app_name": "Xero",
+  "website": "https://www.xero.com/",
+  "generated_by": "live_agent",
+  "generated_at": "2026-12-08T15:57:44.747Z",
+  "last_verified_at": "2026-12-08",
+  "model": "gemini-3.5-flash-lite",
+  "next_action": "Log in to the Xero My Apps developer console and create a new application to retrieve your Client ID and Client Secret.",
+  "composio_context": {
+    "managed_auth_available": false,
+    "triage_recommendation": "Use custom OAuth app configuration because Composio does not provide managed OAuth for Xero.",
+    "migration_warning": "Tokens are bound to the OAuth client ID. If you start on Composio-managed auth and later switch to your own auth config, existing connected accounts can't be migrated: every user must reconnect, and each reconnected user's triggers must be recreated. Managed accounts keep working on the old auth config until you disable it.",
+    "redirect_uri_note": "In the provider's OAuth app settings, register the exact Redirect URI shown in your Composio Auth Config form. Composio's auth-config docs give https://backend.composio.dev/api/v3/toolkits/auth/callback; older toolkit pages show https://backend.composio.dev/api/v1/auth-apps/add (still supported). Copy it from the form rather than typing it."
+  },
+  "summary_metrics": {
+    "difficulty": "Medium",
+    "difficulty_reason": "Bring-your-own OAuth is required, and certain scopes like Practice Manager or endpoints like Journals involve separate approval or tier gates.",
+    "setup_effort": {
+      "value": "15-30 minutes",
+      "confidence": "unverified"
+    },
+    "approval_wait": {
+      "value": "Instant for standard Accounting API scopes; days to weeks for Practice Manager API scope approval.",
+      "confidence": "unverified"
+    },
+    "cost_or_tier_gate": {
+      "value": "Starter tier is free for up to five connections. Higher tiers (Core, Plus, Advanced, Enterprise) or Journals endpoint require paid tiers/subscriptions.",
+      "confidence": "unverified"
+    }
+  },
+  "agent_vs_human": {
+    "agent_can_prepare": [
+      "Draft the app name, company or application URL, privacy policy URL, and terms of service URL.",
+      "Review required API scopes for the integration.",
+      "Look up the Composio Redirect URI to be pasted into the developer portal."
+    ],
+    "human_required": [
+      "Create and log into the Xero Developer Account.",
+      "Accept the developer's terms and conditions.",
+      "Complete any security assessments or formal scope requests if using Practice Manager API."
+    ]
+  },
+  "steps": [
+    {
+      "step_number": 1,
+      "title": "Create a Xero Developer Account and Log In",
+      "actor": "human",
+      "instructions": "Visit the Xero Developer signup page to create an account, then log in to your Xero My Apps developer console.",
+      "portal_url": "https://developer.xero.com/app/manage/",
+      "confidence": "unverified"
+    },
+    {
+      "step_number": 2,
+      "title": "Create a New App",
+      "actor": "human",
+      "instructions": "Click 'New app' or 'Create an app', choose an integration type (e.g., 'Web App' or 'Mobile or desktop app'), and fill in the app details including App name, Company or application URL, Privacy policy URL, and Terms of service URL.",
+      "confidence": "unverified"
+    },
+    {
+      "step_number": 3,
+      "title": "Configure Redirect URI",
+      "actor": "human",
+      "instructions": "Enter the Redirect URI provided by Composio (https://backend.composio.dev/api/v1/auth-apps/add) into the Xero app configuration.",
+      "gotcha": "The Redirect URI registered in the Xero Developer Portal must exactly match the one used by Composio.",
+      "confidence": "unverified"
+    },
+    {
+      "step_number": 4,
+      "title": "Accept Terms and Complete Creation",
+      "actor": "human",
+      "instructions": "Accept the developer's terms and conditions and click 'Create App'.",
+      "confidence": "unverified"
+    },
+    {
+      "step_number": 5,
+      "title": "Retrieve Credentials",
+      "actor": "human",
+      "instructions": "Retrieve your Client ID and Client Secret from the app's Configuration tab and save them for entering into Composio.",
+      "confidence": "unverified"
+    }
+  ],
+  "blockers_and_workarounds": [
+    {
+      "blocker": "Incorrect Redirect URI",
+      "severity": "high",
+      "workaround": "Ensure the Redirect URI in the Xero Developer Portal matches https://backend.composio.dev/api/v1/auth-apps/add exactly.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Expired or Revoked Tokens",
+      "severity": "medium",
+      "workaround": "Properly manage refresh tokens as Xero rotates them upon exchange to avoid invalid_grant errors.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Xero Practice Manager (XPM) API Access Delay",
+      "severity": "medium",
+      "workaround": "Initiate the separate approval process and security assessment early if XPM scopes are required.",
+      "confidence": "official_docs"
+    }
+  ],
+  "verification_log": {
+    "tested_live": [
+      "Discovery document fetched live at https://identity.xero.com/.well-known/openid-configuration: authorization_endpoint https://login.xero.com/identity/connect/authorize; PKCE methods S256",
+      "Composio toolkit page https://docs.composio.dev/toolkits/xero fetched live: managed OAuth not available (bring your own)",
+      "URL check 2026-12-08: 2 unique links: 2 public, 0 login wall, 0 bot-protected, 0 broken"
+    ],
+    "sourced_from_docs": [
+      "New apps created on or after March 2, 2026, must use granular scopes.",
+      "Uncertified apps are limited to connecting to 25 organizations simultaneously.",
+      "The Journals endpoint requires the Advanced tier."
+    ],
+    "could_not_verify": [
+      "Specific details on the exact number of API calls allowed per minute/day for each tier beyond general limits.",
+      "Exact data egress allotments for each pricing tier."
+    ]
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Composio: Xero toolkit",
+      "url": "https://docs.composio.dev/toolkits/xero",
+      "type": "composio",
+      "status": "reachable_public",
+      "http_status": 200
+    }
+  ],
+  "live_probe_data": {
+    "domains_tried": [
+      "identity.xero.com",
+      "login.xero.com",
+      "xero.com",
+      "auth.xero.com",
+      "accounts.xero.com",
+      "developer.xero.com"
+    ],
+    "well_known_found": true,
+    "discovery_url": "https://identity.xero.com/.well-known/openid-configuration",
+    "authorization_endpoint": "https://login.xero.com/identity/connect/authorize",
+    "token_endpoint": "https://identity.xero.com/connect/token",
+    "code_challenge_methods_supported": [
+      "S256"
+    ]
+  },
+  "agent_run_log": [
+    {
+      "stage": "research",
+      "action": "Grounded search with gemini-2.5-flash-lite (9 queries)",
+      "result": "0 sources resolved from 0 grounding chunks; 0 unresolvable redirects dropped",
+      "ms": 10180
+    },
+    {
+      "stage": "probe",
+      "action": "GET /.well-known/{openid-configuration,oauth-authorization-server} on 6 domains",
+      "result": "Found https://identity.xero.com/.well-known/openid-configuration",
+      "ms": 1433
+    },
+    {
+      "stage": "probe",
+      "action": "GET docs.composio.dev/toolkits/{xero}.md",
+      "result": "xero: managed OAuth not available",
+      "ms": 1001
+    },
+    {
+      "stage": "structure",
+      "action": "JSON-mode structuring with gemini-3.5-flash-lite",
+      "result": "Valid on first attempt",
+      "ms": 7091
+    },
+    {
+      "stage": "verify",
+      "action": "HTTP reachability + soft-404 check",
+      "result": "URL check 2026-12-08: 2 unique links: 2 public, 0 login wall, 0 bot-protected, 0 broken",
+      "ms": 686
+    },
+    {
+      "stage": "total",
+      "action": "End-to-end",
+      "result": "xero",
+      "ms": 19390
+    }
+  ]
+}

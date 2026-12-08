@@ -4,6 +4,7 @@ import { runResearch, domainsFromBrief } from "./research";
 import { runProbe, registrableDomain } from "./probe";
 import { runStructure, StructureError } from "./structure";
 import { verifyGuide } from "./verify";
+import { lookupComposioToolkit } from "./composioLookup";
 import { extractWebsite, slugify } from "./slug";
 import type { AgentRunLogEntry, AppCatalogEntry, GuideSource, OAuthGuide, PipelineEvent } from "./types";
 
@@ -36,7 +37,15 @@ function hostOf(url: string): string {
 }
 
 /** Label each resolved grounding source. Composio > official (same registrable domain or slug in host) > community. */
-export function classifySources(raw: { url: string; title: string }[], slug: string, website?: string): GuideSource[] {
+export function classifySources(
+  raw: { url: string; title: string }[],
+  slug: string,
+  website?: string,
+  pinned: { url: string; title: string }[] = [],
+): GuideSource[] {
+  const norm = (u: string) => u.replace(/[#?].*$/, "").replace(/\/$/, "");
+  const pinnedSet = new Set(pinned.map((p) => norm(p.url)));
+  raw = [...pinned, ...raw.filter((r) => !pinnedSet.has(norm(r.url)))];
   const appDomain = website ? registrableDomain(hostOf(website)) : "";
   const slugToken = slug.split("-")[0];
   const typed = raw.map((r) => {
@@ -51,7 +60,8 @@ export function classifySources(raw: { url: string; title: string }[], slug: str
   });
   const rank = { official: 0, composio: 1, community: 2 } as const;
   return typed
-    .sort((a, b) => rank[a.type] - rank[b.type])
+    .map((r, i) => ({ ...r, pin: i < pinned.length }))
+    .sort((a, b) => Number(b.pin) - Number(a.pin) || rank[a.type] - rank[b.type])
     .slice(0, MAX_SOURCES)
     .map((r, i) => ({
       id: `s${i + 1}`,
@@ -86,7 +96,7 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000 }:
   emit({ stage: "research", status: "start", message: `Searching official and Composio docs for ${name}…` });
   let research;
   try {
-    research = await runResearch(name, website, Math.min(30_000, left() - 20_000));
+    research = await runResearch(name, website, Math.max(15_000, Math.min(budgetMs * 0.55, left() - 20_000)));
   } catch (e) {
     const msg = describeGeminiError(e);
     emit({ stage: "research", status: "error", message: msg });
@@ -101,14 +111,22 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000 }:
   emit({ stage: "research", status: "done", message: `${research.sources.length} sources found`, data: { queries: research.searchQueries } });
 
   // ---- Stage 2: probe ----
-  emit({ stage: "probe", status: "start", message: "Probing .well-known discovery endpoints…" });
+  emit({ stage: "probe", status: "start", message: "Probing .well-known discovery endpoints and Composio's toolkit page…" });
   const briefDomains = domainsFromBrief(research.brief);
-  const probe = await runProbe(website, briefDomains);
+  const [probe, composio] = await Promise.all([runProbe(website, briefDomains), lookupComposioToolkit(slug)]);
   log.push({
     stage: "probe",
     action: `GET /.well-known/{openid-configuration,oauth-authorization-server} on ${probe.data.domains_tried.length} domains`,
     result: probe.data.well_known_found ? `Found ${probe.data.discovery_url}` : "No discovery document (normal for many SaaS APIs)",
     ms: probe.ms,
+  });
+  log.push({
+    stage: "probe",
+    action: `GET docs.composio.dev/toolkits/{${composio.tried.join(",")}}.md`,
+    result: composio.found
+      ? `${composio.toolkit_slug}: managed OAuth ${composio.managed === "unknown" ? "not stated" : composio.managed ? "available" : "not available"}`
+      : "No Composio toolkit page found",
+    ms: composio.ms,
   });
   emit({
     stage: "probe",
@@ -119,13 +137,14 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000 }:
 
   // ---- Stage 3: structure ----
   emit({ stage: "structure", status: "start", message: "Structuring the guide (JSON mode)…" });
-  const sources = classifySources(research.sources, slug, website);
+  const pinned = composio.found && composio.page_url ? [{ url: composio.page_url, title: `Composio: ${name} toolkit` }] : [];
+  const sources = classifySources(research.sources, slug, website, pinned);
   let structured;
   try {
-    const t = Math.max(8_000, left() - 12_000);
+    const t = Math.max(8_000, left() - 6_000);
     structured = await runStructure(
-      { slug, query: name, website, brief: research.brief, sources, probe: probe.data },
-      { timeoutMs: Math.min(25_000, t), repairBudgetMs: Math.min(15_000, Math.max(6_000, left() - 15_000)) },
+      { slug, query: name, website, brief: research.brief, sources, probe: probe.data, composio },
+      { timeoutMs: Math.min(budgetMs > 60_000 ? 60_000 : 25_000, t), repairBudgetMs: Math.max(6_000, Math.min(15_000, left() - 15_000)) },
     );
   } catch (e) {
     const msg = e instanceof StructureError ? `${e.message}\n${e.details}` : describeGeminiError(e);
@@ -142,10 +161,50 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000 }:
 
   // ---- Stage 4: verify ----
   emit({ stage: "verify", status: "start", message: "Checking every source and portal URL…" });
-  const verified = await verifyGuide(structured.guide);
+  const pruned = pruneSources(structured.guide, pinned.map((p) => p.url));
+  const verified = await verifyGuide(pruned);
   log.push({ stage: "verify", action: "HTTP reachability + soft-404 check", result: verified.summary, ms: verified.ms });
   emit({ stage: "verify", status: "done", message: verified.summary });
 
   log.push({ stage: "total", action: "End-to-end", result: `${slug}`, ms: Date.now() - started });
   return { ...verified.guide, agent_run_log: log };
+}
+
+/**
+ * Keep only sources the guide actually cites (plus pinned ones), renumbered s1..sN.
+ * Search returns plenty of tangential pages; listing them would overstate the evidence.
+ */
+export function pruneSources(g: OAuthGuide, keepUrls: string[] = []): OAuthGuide {
+  const cited = new Set<string>();
+  const add = (ids?: string[]) => ids?.forEach((i) => cited.add(i));
+  add(g.summary_metrics.setup_effort.source_ids);
+  add(g.summary_metrics.approval_wait.source_ids);
+  add(g.summary_metrics.cost_or_tier_gate.source_ids);
+  g.steps.forEach((s) => add(s.source_ids));
+  for (const line of g.verification_log.sourced_from_docs) for (const m of line.matchAll(/\bs(\d+)\b/g)) cited.add(`s${m[1]}`);
+  const keep = g.sources.filter((s) => cited.has(s.id) || keepUrls.includes(s.url));
+  const map = new Map(keep.map((s, i) => [s.id, `s${i + 1}`]));
+  const remap = (ids?: string[]) => {
+    const out = (ids ?? []).map((i) => map.get(i)).filter((x): x is string => !!x);
+    return out.length ? out : undefined;
+  };
+  const metric = <M extends { source_ids?: string[] }>(m: M): M => {
+    const ids = remap(m.source_ids);
+    const { source_ids: _drop, ...rest } = m;
+    void _drop;
+    return (ids ? { ...rest, source_ids: ids } : rest) as M;
+  };
+  const text = (s: string) => s.replace(/\bs(\d+)\b/g, (whole, n) => map.get(`s${n}`) ?? whole);
+  return {
+    ...g,
+    summary_metrics: {
+      ...g.summary_metrics,
+      setup_effort: metric(g.summary_metrics.setup_effort),
+      approval_wait: metric(g.summary_metrics.approval_wait),
+      cost_or_tier_gate: metric(g.summary_metrics.cost_or_tier_gate),
+    },
+    steps: g.steps.map((s) => metric(s)),
+    verification_log: { ...g.verification_log, sourced_from_docs: g.verification_log.sourced_from_docs.map(text) },
+    sources: keep.map((s) => ({ ...s, id: map.get(s.id)! })),
+  };
 }

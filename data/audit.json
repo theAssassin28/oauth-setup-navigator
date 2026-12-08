@@ -1,4 +1,112 @@
 {
-  "status": "not_run",
-  "reason": "The audit needs live Gemini calls. Add GEMINI_API_KEY to .env.local and run: npx tsx scripts/audit.ts"
+  "status": "complete",
+  "generated_at": "2026-12-08T16:08:46.218Z",
+  "model": "research gemini-2.5-flash-lite · structure gemini-3.5-flash-lite",
+  "scoring": "Agreement = (match + 0.5 × partial) / all fields. 'Live unverified' counts as disagreement: an agent that says 'unknown' is honest but not yet useful. Text fields use deterministic token/regex rules (shown per row), not an LLM judge.",
+  "overall": {
+    "match": 2,
+    "partial": 2,
+    "mismatch": 3,
+    "live_unverified": 0,
+    "agreement_score": 0.429
+  },
+  "apps": [
+    {
+      "slug": "github",
+      "app_name": "GitHub",
+      "live_status": "error",
+      "error": "The daily Gemini free-tier quota (20 requests per model) is used up; it resets in about 16 h. Curated and cached guides still work.",
+      "live_duration_ms": 210,
+      "fields": []
+    },
+    {
+      "slug": "slack",
+      "app_name": "Slack",
+      "live_status": "error",
+      "error": "The daily Gemini free-tier quota (20 requests per model) is used up; it resets in about 16 h. Curated and cached guides still work.",
+      "live_duration_ms": 223,
+      "fields": []
+    },
+    {
+      "slug": "gmail",
+      "app_name": "Gmail",
+      "live_status": "ok",
+      "live_generated_at": "2026-12-08T16:02:19.698Z",
+      "live_duration_ms": 47816,
+      "fields": [
+        {
+          "field": "managed_auth_status",
+          "curated_value": "yes",
+          "live_value": "yes",
+          "result": "match",
+          "method": "exact match; live 'unknown' counts as unverified",
+          "note": ""
+        },
+        {
+          "field": "difficulty",
+          "curated_value": "Hard",
+          "live_value": "Hard",
+          "result": "match",
+          "method": "exact = match; adjacent level (Easy/Medium/Hard/Gated) = partial",
+          "note": ""
+        },
+        {
+          "field": "approval_wait",
+          "curated_value": "Google: verification 'might require several months' depending on data sensitivity. Restricted scopes add a CASA assessment (Letter of Validation), repeated every 12 months.",
+          "live_value": "Weeks",
+          "result": "partial",
+          "method": "longest-wait bucket: curated months vs live weeks (same = match, adjacent = partial)",
+          "note": ""
+        },
+        {
+          "field": "cost_or_tier_gate",
+          "curated_value": "OAuth is free. Unverified apps are capped at 100 new users over the project's lifetime. Testing mode allows 100 test users, whose authorizations expire after 7 days. CASA is done through authorized labs; Google doesn't publish its cost.",
+          "live_value": "Free on Standard Tier with per-minute quotas; billing commences April 1, 2027 for Scaled Tier projects.",
+          "result": "mismatch",
+          "method": "signal-token overlap: 1/5 curated signals present (free)",
+          "note": ""
+        },
+        {
+          "field": "key_caps",
+          "curated_value": "100-user cap for unverified apps; 7-day token expiry in Testing",
+          "live_value": "Neither cap mentioned",
+          "result": "mismatch",
+          "method": "regex search for each curated key cap across live metrics, steps and blockers",
+          "note": ""
+        },
+        {
+          "field": "main_blocker",
+          "curated_value": "Restricted scopes need verification + CASA",
+          "live_value": "Requesting overly broad or sensitive scopes triggers lengthy verification processes or rejection.",
+          "result": "mismatch",
+          "method": "curated main blocker found in live top-severity blocker = match; elsewhere in blockers = partial",
+          "note": ""
+        },
+        {
+          "field": "portal_url_reachability",
+          "curated_value": "https://console.developers.google.com/auth/branding",
+          "live_value": "https://console.cloud.google.com/",
+          "result": "partial",
+          "method": "match = reachable portal on a curated portal host and none broken; partial = one of the two",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "slug": "xero",
+      "app_name": "Xero",
+      "live_status": "error",
+      "error": "The daily Gemini free-tier quota (20 requests per model) is used up; it resets in about 16 h. Curated and cached guides still work.",
+      "live_duration_ms": 229,
+      "fields": []
+    },
+    {
+      "slug": "x",
+      "app_name": "X (Twitter)",
+      "live_status": "error",
+      "error": "The daily Gemini free-tier quota (20 requests per model) is used up; it resets in about 16 h. Curated and cached guides still work.",
+      "live_duration_ms": 202,
+      "fields": []
+    }
+  ]
 }

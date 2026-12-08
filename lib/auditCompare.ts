@@ -80,6 +80,17 @@ function overlap(curated: string, live: string): { result: AuditResult; detail: 
   return { result, detail: `${hit.length}/${a.size} curated signals present${hit.length ? ` (${hit.slice(0, 6).join(", ")})` : ""}` };
 }
 
+const WAIT_BUCKETS = ["none", "minutes/hours", "days", "weeks", "months"] as const;
+export function waitBucket(s: string): number {
+  const t = s.toLowerCase();
+  if (/month/.test(t)) return 4;
+  if (/week/.test(t)) return 3;
+  if (/\bdays?\b|business day/.test(t)) return 2;
+  if (/minute|hour|instant|immediate/.test(t)) return 1;
+  if (/\b(none|no review|no approval|no wait)\b/.test(t)) return 0;
+  return -1;
+}
+
 function metricField(
   field: "approval_wait" | "cost_or_tier_gate",
   curated: OAuthGuide,
@@ -89,6 +100,21 @@ function metricField(
   const l = live.summary_metrics[field];
   if (l.confidence === "unverified" || /not (documented|found)/i.test(l.value)) {
     return { field, curated_value: c.value, live_value: l.value, result: "live_unverified", method: "live metric marked unverified / not documented" };
+  }
+  if (field === "approval_wait") {
+    // Compare the longest wait each side names: none < minutes < days < weeks < months.
+    const cb = waitBucket(c.value);
+    const lb = waitBucket(l.value);
+    if (cb >= 0 && lb >= 0) {
+      const d = Math.abs(cb - lb);
+      return {
+        field,
+        curated_value: c.value,
+        live_value: l.value,
+        result: d === 0 ? "match" : d === 1 ? "partial" : "mismatch",
+        method: `longest-wait bucket: curated ${WAIT_BUCKETS[cb]} vs live ${WAIT_BUCKETS[lb]} (same = match, adjacent = partial)`,
+      };
+    }
   }
   const o = overlap(c.value, l.value);
   return { field, curated_value: c.value, live_value: l.value, result: o.result, method: `signal-token overlap: ${o.detail}` };

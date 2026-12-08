@@ -1,0 +1,178 @@
+{
+  "slug": "slack",
+  "app_name": "Slack",
+  "website": "https://slack.com/",
+  "generated_by": "live_agent",
+  "generated_at": "2026-12-08T15:56:54.965Z",
+  "last_verified_at": "2026-12-08",
+  "model": "gemini-3.5-flash-lite",
+  "next_action": "Go to the Slack API developer portal, click Create an App, and choose From scratch to begin setting up your OAuth integration.",
+  "composio_context": {
+    "managed_auth_available": true,
+    "triage_recommendation": "Use Composio-managed OAuth for Slack since it is fully supported by the toolkit.",
+    "migration_warning": "Tokens are bound to the OAuth client ID. If you start on Composio-managed auth and later switch to your own auth config, existing connected accounts can't be migrated: every user must reconnect, and each reconnected user's triggers must be recreated. Managed accounts keep working on the old auth config until you disable it.",
+    "redirect_uri_note": "In the provider's OAuth app settings, register the exact Redirect URI shown in your Composio Auth Config form. Composio's auth-config docs give https://backend.composio.dev/api/v3/toolkits/auth/callback; older toolkit pages show https://backend.composio.dev/api/v1/auth-apps/add (still supported). Copy it from the form rather than typing it."
+  },
+  "summary_metrics": {
+    "difficulty": "Medium",
+    "difficulty_reason": "Requires manual configuration of app settings, OAuth scopes, and redirect URLs in the Slack API dashboard.",
+    "setup_effort": {
+      "value": "Not documented",
+      "confidence": "unverified"
+    },
+    "approval_wait": {
+      "value": "Not documented",
+      "confidence": "unverified"
+    },
+    "cost_or_tier_gate": {
+      "value": "Not documented",
+      "confidence": "unverified"
+    }
+  },
+  "agent_vs_human": {
+    "agent_can_prepare": [
+      "Draft the app name and description",
+      "Determine the required OAuth scopes for the target functionality",
+      "Look up API documentation for authentication endpoints"
+    ],
+    "human_required": [
+      "Log in to the Slack API developer portal",
+      "Create the app and select the development workspace",
+      "Install the app to the workspace and authorize permissions"
+    ]
+  },
+  "steps": [
+    {
+      "step_number": 1,
+      "title": "Open the Slack API Portal",
+      "actor": "human",
+      "instructions": "Navigate to the Slack API developer portal and click Create an App.",
+      "portal_url": "https://api.slack.com/apps",
+      "confidence": "unverified"
+    },
+    {
+      "step_number": 2,
+      "title": "Create App From Scratch",
+      "actor": "human",
+      "instructions": "Choose From scratch to initialize the new app creation flow.",
+      "confidence": "unverified"
+    },
+    {
+      "step_number": 3,
+      "title": "Configure App Name and Workspace",
+      "actor": "human",
+      "instructions": "Provide an App Name and select the Slack Workspace where you want to develop and test the app.",
+      "confidence": "unverified"
+    },
+    {
+      "step_number": 4,
+      "title": "Set Redirect URI and Scopes",
+      "actor": "human",
+      "instructions": "Copy the Redirect URI from the Composio Auth Config form, paste it into the OAuth & Permissions settings of your Slack app, and define your required scopes such as chat:write or channels:read.",
+      "gotcha": "Incorrectly configured redirect URLs will cause token exchange failures.",
+      "confidence": "unverified"
+    },
+    {
+      "step_number": 5,
+      "title": "Install App to Workspace",
+      "actor": "human",
+      "instructions": "Install the app to your workspace to finalize setup and generate the necessary OAuth tokens.",
+      "confidence": "unverified"
+    }
+  ],
+  "blockers_and_workarounds": [
+    {
+      "blocker": "Incorrectly configured redirect URLs.",
+      "severity": "high",
+      "workaround": "Ensure the redirect URL in the Slack app settings matches the Composio Auth Config form precisely.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Requesting excessive or unnecessary scopes.",
+      "severity": "medium",
+      "workaround": "Only request scopes required for the specific functionality your application performs.",
+      "confidence": "official_docs"
+    }
+  ],
+  "verification_log": {
+    "tested_live": [
+      "Discovery document fetched live at https://api.slack.com/.well-known/openid-configuration: authorization_endpoint https://slack.com/openid/connect/authorize",
+      "Composio toolkit page https://docs.composio.dev/toolkits/slack fetched live: managed OAuth available",
+      "URL check 2026-12-08: 2 unique links: 2 public, 0 login wall, 0 bot-protected, 0 broken"
+    ],
+    "sourced_from_docs": [
+      "Composio-managed OAuth is available for Slack (s1)."
+    ],
+    "could_not_verify": [
+      "Specific details on review and approval timelines for apps requesting broader distribution.",
+      "Information regarding any paid tiers or pricing associated with Slack app development or API usage.",
+      "Details on any connection or tenant caps that might be imposed on Slack applications."
+    ]
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Composio: Slack toolkit",
+      "url": "https://docs.composio.dev/toolkits/slack",
+      "type": "composio",
+      "status": "reachable_public",
+      "http_status": 200
+    }
+  ],
+  "live_probe_data": {
+    "domains_tried": [
+      "auth.slack.com",
+      "api.slack.com",
+      "slack.com",
+      "accounts.slack.com",
+      "login.slack.com"
+    ],
+    "well_known_found": true,
+    "discovery_url": "https://api.slack.com/.well-known/openid-configuration",
+    "authorization_endpoint": "https://slack.com/openid/connect/authorize",
+    "token_endpoint": "https://slack.com/api/openid.connect.token",
+    "scopes_supported": [
+      "openid",
+      "profile",
+      "email"
+    ]
+  },
+  "agent_run_log": [
+    {
+      "stage": "research",
+      "action": "Grounded search with gemini-2.5-flash-lite (0 queries)",
+      "result": "0 sources resolved from 0 grounding chunks; 0 unresolvable redirects dropped",
+      "ms": 4370
+    },
+    {
+      "stage": "probe",
+      "action": "GET /.well-known/{openid-configuration,oauth-authorization-server} on 5 domains",
+      "result": "Found https://api.slack.com/.well-known/openid-configuration",
+      "ms": 1269
+    },
+    {
+      "stage": "probe",
+      "action": "GET docs.composio.dev/toolkits/{slack}.md",
+      "result": "slack: managed OAuth available",
+      "ms": 1069
+    },
+    {
+      "stage": "structure",
+      "action": "JSON-mode structuring with gemini-3.5-flash-lite",
+      "result": "Valid on first attempt",
+      "ms": 14410
+    },
+    {
+      "stage": "verify",
+      "action": "HTTP reachability + soft-404 check",
+      "result": "URL check 2026-12-08: 2 unique links: 2 public, 0 login wall, 0 bot-protected, 0 broken",
+      "ms": 1068
+    },
+    {
+      "stage": "total",
+      "action": "End-to-end",
+      "result": "slack",
+      "ms": 21119
+    }
+  ]
+}

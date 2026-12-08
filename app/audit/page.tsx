@@ -100,6 +100,14 @@ export default function AuditPage() {
               <p className="mt-1 text-xs text-subtle">
                 {report.generated_at.slice(0, 10)} · {report.model}
               </p>
+              {(() => {
+                const ok = report.apps.filter((a) => a.live_status === "ok").length;
+                return ok < report.apps.length ? (
+                  <p className="mt-2 rounded-md border border-warn/30 bg-warn-soft px-2 py-1 text-xs text-warn">
+                    Based on {ok} of {report.apps.length} apps. {report.apps.length - ok} live run(s) failed (Gemini quota/availability), so this score is provisional.
+                  </p>
+                ) : null;
+              })()}
             </div>
             {(["match", "partial", "mismatch", "live_unverified"] as const).map((k) => (
               <div key={k} className="rounded-xl border border-border bg-bg p-4">
@@ -121,7 +129,7 @@ export default function AuditPage() {
                     live run {((a.live_duration_ms ?? 0) / 1000).toFixed(1)}s · {a.fields.filter((f) => f.result === "match").length}/{a.fields.length} match
                   </span>
                 ) : (
-                  <span className="text-xs text-danger">live run failed: {a.error}</span>
+                  <span className="text-xs text-danger">live run failed: {a.error ?? "unknown error"}</span>
                 )}
               </div>
               {a.fields.length ? (

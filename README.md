@@ -27,8 +27,10 @@ npm run dev
 | Variable | Required | Notes |
 |---|---|---|
 | `GEMINI_API_KEY` | For live generation | Server-side only. **Google Search grounding on Gemini 3+ models is not available on the free tier.** You get 5,000 grounded searches a month free on a paid key, then $14 per 1,000. |
-| `GEMINI_MODEL` | No | Default `gemini-3.5-flash-lite`, the cheapest stable Flash-family model with Search grounding. `gemini-2.5-flash` was retired on Dec 1, 2026. |
-| `GEMINI_RESEARCH_MODEL` | No | Overrides the model for Stage 1 only. |
+| `GEMINI_MODEL` | No | Stage 3 (JSON mode). Default `gemini-3.5-flash-lite`, the cheapest stable Flash-family model. `gemini-2.5-flash` was retired on Dec 1, 2026. |
+| `GEMINI_RESEARCH_MODEL` | No | Stage 1 (Search grounding). Default `gemini-2.5-flash-lite`, the only Flash model whose grounding works on a free key (v1beta API). Set it to a 3.x model on a paid key. |
+
+**Free-tier limits (checked 2026-12-08):** 20 requests per model per day. One live guide uses 1 to 2 research calls and 1 to 2 structure calls, so a free key gives about 10 live guides a day. Transient 429/503 errors are retried with backoff, and when the daily quota runs out the UI says so and shows the reset time.
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | For deploy | Without them the app falls back to an in-memory store and rate limiter, and logs a warning. That works locally, but share links won't survive restarts or work across instances. |
 
 Without a Gemini key, the curated guides, directory, audit page and API all work. Live generation returns a clear "not configured" message.
@@ -39,7 +41,8 @@ Without a Gemini key, the curated guides, directory, audit page and API all work
 | `npx tsx scripts/validate-data.ts` | Zod-validates every JSON file in `/data`. Also fails on uncited metrics and on curated flags that disagree with `/data/guides`. |
 | `npx tsx scripts/generate.ts "Linear"` | Runs the live pipeline from the CLI (`--out guide.json` saves it). Without a key, it still runs the probe stage live. |
 | `npx tsx scripts/verify-curated.ts` | Re-runs Stage 4 URL checks on curated guides and writes the HTTP statuses back. |
-| `npx tsx scripts/audit.ts [slug…]` | Runs the accuracy audit and writes `data/audit.json` plus the raw live guides to `data/audit-live/`. Manual notes are preserved. |
+| `npx tsx scripts/audit.ts [slug…]` | Runs the accuracy audit and writes `data/audit.json` plus the raw live guides to `data/audit-live/`. Manual notes are preserved. Apps you don't name keep their previous rows. |
+| `npx tsx scripts/audit.ts --rescore` | Re-applies the comparison rules to the saved live outputs. Makes no Gemini calls. |
 
 ### Deploy
 Vercel (Hobby is fine): import the repo, set the four env vars, deploy. `/api/generate` sets `maxDuration = 60` and `runtime = "nodejs"`.
@@ -62,7 +65,7 @@ Vercel (Hobby is fine): import the repo, set the four env vars, deploy. `/api/ge
 1. **Triage before instructions.** The developer's real question is "do I need this now, how long, what blocks me, what do I do first". Those answers sit above the step list.
 2. **Five deep guides, not 100 shallow ones.** The directory lists 100 apps but invents nothing for the 95 uncurated ones: no difficulty, no managed-auth status. Clicking one runs the agent.
 3. **The model can't fabricate citations.** Stage 3 only sees numbered sources from Stage 1's grounding metadata, with Google's redirect URLs resolved to real destinations. Source ids that don't exist are stripped, and the claim drops to `unverified`.
-4. **Deterministic where possible.** Composio's migration warning and redirect-URI note are fixed text taken from Composio's docs, not generated. Probe and verify stages are plain HTTP.
+4. **Deterministic where possible.** Composio's migration warning and redirect-URI note are fixed text taken from Composio's docs, not generated. Probe and verify stages are plain HTTP. Managed-auth status comes from fetching `docs.composio.dev/toolkits/<slug>.md` and reading its "Composio-managed OAuth available?" line. That page is pinned as a source and logged as `tested_live`, and it overrides whatever the model said. Sources no field cites are pruned and the remaining ids renumbered.
 5. **Curated guides are read-only ground truth.** The store never lets a live run overwrite a curated slug, so a forced audit can't corrupt the reference.
 6. **Collapsed telemetry.** Agent timings, probed domains and HTTP statuses live in one "How this was verified" drawer, so the page reads like documentation rather than an eval log.
 7. **Field notes from real setups.** No headless-browser screenshots of login walls. `field_notes` is reserved for real manual setup attempts ("docs say" vs. "reality").
@@ -89,13 +92,16 @@ Curated guides were researched on 2026-12-08 from official provider docs and Com
 See **[/audit](/audit)**. `scripts/audit.ts` runs the live pipeline on all five curated apps, using the same input a user would type, and compares seven fields: managed auth, difficulty, approval wait, cost/tier gate, key caps, main blocker, portal reachability. Each is scored `match / partial / mismatch / live_unverified`, with the rule that decided it shown next to the result.
 Agreement = (match + 0.5 × partial) / all fields, where `live_unverified` counts as disagreement.
 
-**Status:** not run yet. It needs a paid Gemini key for Search grounding. The comparison rules were sanity-checked: curated vs. itself scores 100%, and a deliberately wrong pairing (GitHub vs. X) scores 7%.
+**Status (2026-12-08), provisional:** only Gmail has run so far. It scores **43%** (2 match, 2 partial, 3 mismatch). The live guide got managed auth and difficulty right, but missed CASA, the 100-user cap and the 7-day Testing token expiry. Those are exactly the facts that justify curation. GitHub, Slack, Xero and X hit the free-tier daily quota. Run `npx tsx scripts/audit.ts github slack xero x` after the reset; Gmail's row is kept. Sanity checks on the rules: curated vs. itself scores 100%, and a deliberately wrong pairing (GitHub vs. X) scores 7%.
+
+**Live runs outside the audit (free key):** Linear took 18.4s. Managed auth came out "yes" via the Composio lookup, and the OpenID discovery document at api.linear.app was found. Calendly took 26.9s after a forced-search retry, with an OpenID discovery document using S256. Gusto came out as managed auth "no" (BYO), with production gated by security review.
 
 ## Limitations
 
 - Bot-protected portals can't be verified automatically, and are labelled as such.
 - No logged-in automation. Post-login UI steps rely on official docs and manual field notes.
 - Pricing and review queues change often. Every guide shows its verification date, and live guides are cached for 7 days.
-- Search grounding costs money on Gemini 3+. A 15-per-hour-per-IP limit and 7-day caching bound it.
+- Search grounding costs money on Gemini 3+. The free key uses `gemini-2.5-flash-lite` for research, which is capped at 20 requests per model per day. A 15-per-hour-per-IP limit and 7-day caching bound usage.
+- Flash-Lite sometimes answers without searching. Stage 1 retries once and insists on search; if that fails too, claims stay `unverified`.
 - Live guides are only as good as what search surfaces. The audit measures this, but on only five apps.
 - The audit's text comparisons use token and regex rules. They're transparent but blunt, so read the per-row method and add notes.

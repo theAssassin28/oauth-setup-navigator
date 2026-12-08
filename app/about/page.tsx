@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EvidenceBadge, UrlStatusPill } from "@/components/EvidenceBadge";
-import { DEFAULT_MODEL } from "@/lib/gemini";
+import { DEFAULT_MODEL, DEFAULT_RESEARCH_MODEL } from "@/lib/gemini";
 
 export const metadata: Metadata = { title: "About" };
 
@@ -82,7 +82,7 @@ export default function About() {
           ))}
         </ol>
         <p className="mt-3 text-xs text-subtle">
-          Default model: <code className="font-mono">{DEFAULT_MODEL}</code> (configurable via GEMINI_MODEL). Live guides are cached for 7 days, and live generation is limited to 15 runs per IP per hour.
+          Default models: research <code className="font-mono">{DEFAULT_RESEARCH_MODEL}</code>, structure <code className="font-mono">{DEFAULT_MODEL}</code> (GEMINI_RESEARCH_MODEL / GEMINI_MODEL). Live guides are cached for 7 days, and live generation is limited to 15 runs per IP per hour.
         </p>
       </section>
 

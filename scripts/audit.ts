@@ -13,7 +13,7 @@ const envFile = join(root, ".env.local");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 async function main() {
-  const { hasGeminiKey, structureModel } = await import("../lib/gemini");
+  const { hasGeminiKey, structureModel, researchModel, describeGeminiError } = await import("../lib/gemini");
   const { getCuratedGuides } = await import("../lib/guideStore");
   const { runPipeline } = await import("../lib/pipeline");
   const { compareGuides, score, SCORING_TEXT } = await import("../lib/auditCompare");
@@ -33,23 +33,46 @@ async function main() {
   const prevApps = previous?.success && previous.data.status === "complete" ? previous.data.apps : [];
   const notes = new Map(prevApps.flatMap((a) => a.fields.map((f) => [`${a.slug}:${f.field}`, f.note] as const)));
 
-  const only = process.argv.slice(2);
+  const rescore = process.argv.includes("--rescore");
+  const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   const curated = getCuratedGuides().filter((g) => !only.length || only.includes(g.slug));
   const results: AuditApp[] = prevApps.filter((a) => !curated.some((c) => c.slug === a.slug));
 
-  for (const c of curated) {
+  // --rescore: re-apply the comparison rules to the saved live outputs of apps whose last run succeeded.
+  // No Gemini calls, so rule changes cost no quota.
+  if (rescore) {
+    const { OAuthGuideSchema } = await import("../lib/schema");
+    for (const c of curated) {
+      const prev = prevApps.find((a) => a.slug === c.slug);
+      const file = join(liveDir, `${c.slug}.json`);
+      if (prev?.live_status !== "ok" || !existsSync(file)) {
+        if (prev) results.push(prev);
+        console.log(`  ${c.slug}: kept as-is (${prev?.live_status ?? "never run"})`);
+        continue;
+      }
+      const live = OAuthGuideSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+      const fields = compareGuides(c, live).map((f) => ({ ...f, note: notes.get(`${c.slug}:${f.field}`) ?? "" }));
+      results.push({ ...prev, fields });
+      console.log(`  ${c.slug}: rescored`);
+      for (const f of fields) console.log(`     ${f.result.padEnd(16)} ${f.field}`);
+    }
+  }
+
+  for (const [i, c] of (rescore ? [] : curated).entries()) {
+    // Free-tier Gemini has a low per-minute limit; space the runs out.
+    if (i > 0) await new Promise((r) => setTimeout(r, 20_000));
     const t0 = Date.now();
     process.stdout.write(`\n▶ ${c.app_name}: running live pipeline… `);
     try {
       // Same input a user would type; the pipeline never reads curated data.
-      const live = await runPipeline({ query: c.app_name.replace(/\s*\(.*\)$/, ""), budgetMs: 58_000 });
+      const live = await runPipeline({ query: c.app_name.replace(/\s*\(.*\)$/, ""), budgetMs: 150_000 });
       writeFileSync(join(liveDir, `${c.slug}.json`), JSON.stringify(live, null, 2) + "\n");
       const fields = compareGuides(c, live).map((f) => ({ ...f, note: notes.get(`${c.slug}:${f.field}`) ?? "" }));
       results.push({ slug: c.slug, app_name: c.app_name, live_status: "ok", live_generated_at: live.generated_at, live_duration_ms: Date.now() - t0, fields });
       console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s`);
       for (const f of fields) console.log(`   ${f.result.padEnd(16)} ${f.field}`);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = describeGeminiError(e);
       console.log(`FAILED: ${msg}`);
       results.push({ slug: c.slug, app_name: c.app_name, live_status: "error", error: msg.slice(0, 400), live_duration_ms: Date.now() - t0, fields: [] });
     }
@@ -61,7 +84,7 @@ async function main() {
   const report = AuditReportSchema.parse({
     status: "complete",
     generated_at: new Date().toISOString(),
-    model: structureModel(),
+    model: `research ${researchModel()} · structure ${structureModel()}`,
     scoring: SCORING_TEXT,
     overall: score(all),
     apps: results,

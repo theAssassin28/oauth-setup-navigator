@@ -1,4 +1,4 @@
-import { gemini, researchModel } from "./gemini";
+import { gemini, researchModel, withRetry } from "./gemini";
 
 /**
  * Stage 1: grounded research. Google Search tool ON, JSON mode OFF.
@@ -29,10 +29,18 @@ Rules:
    OFFICIAL = the provider's own docs/site. COMPOSIO = docs.composio.dev or composio.dev. COMMUNITY = blogs, forums, Stack Overflow.
 3. Prefer official provider docs and Composio docs over blogs. Flag pricing/tier info that may be outdated and give the date you saw if possible.
 4. For Composio, check docs.composio.dev/toolkits/<toolkit> for whether "Composio-managed OAuth" is available. If you cannot confirm, write "NOT FOUND".
-5. Be concise: bullets, no marketing language, no preamble.`;
+5. Always run Google searches before answering (official developer docs, the developer portal, and docs.composio.dev/toolkits). Never answer from memory alone.
+6. Be concise: bullets, no marketing language, no preamble.`;
 
 export function buildResearchPrompt(query: string, website?: string): string {
-  return `Research the OAuth app setup for: ${query}${website ? ` (website: ${website})` : ""}
+  return `First, use Google Search several times. Search for at least:
+- "${query} create OAuth app developer"
+- "${query} OAuth 2.0 scopes documentation"
+- "${query} app review approval marketplace"
+- "${query} API pricing limits"
+- "docs.composio.dev toolkits ${query}"
+
+Then write a research brief on how a developer registers their own OAuth app for ${query}${website ? ` (website: ${website})` : ""} and gets it approved for external users.
 
 Answer under exactly these headings, in this order, each as "## HEADING" followed by tagged bullets:
 ${RESEARCH_HEADINGS.map((h) => `## ${h}`).join("\n")}
@@ -99,16 +107,30 @@ function stripTracking(u: URL): URL {
 export async function runResearch(query: string, website: string | undefined, timeoutMs = 30_000): Promise<ResearchResult> {
   const t0 = Date.now();
   const model = researchModel();
-  const res = await gemini().models.generateContent({
-    model,
-    contents: buildResearchPrompt(query, website),
-    config: {
-      systemInstruction: SYSTEM,
-      tools: [{ googleSearch: {} }],
-      temperature: 0.2,
-      abortSignal: AbortSignal.timeout(timeoutMs),
-    },
-  });
+  const deadline = t0 + timeoutMs;
+  const call = (contents: string) =>
+    withRetry(
+      (msLeft) =>
+        gemini().models.generateContent({
+          model,
+          contents,
+          config: {
+            systemInstruction: SYSTEM,
+            tools: [{ googleSearch: {} }],
+            temperature: 0.2,
+            abortSignal: AbortSignal.timeout(Math.max(3_000, msLeft)),
+          },
+        }),
+      deadline,
+    );
+  let res = await call(buildResearchPrompt(query, website));
+  // Flash-Lite sometimes answers from memory without searching. Retry once, insisting on search.
+  if (!res.candidates?.[0]?.groundingMetadata?.groundingChunks?.length && deadline - Date.now() > 8_000) {
+    const retry = await call(
+      `${buildResearchPrompt(query, website)}\n\nIMPORTANT: your previous answer did not use Google Search. Run the searches now and base every fact on the pages you find.`,
+    ).catch(() => null);
+    if (retry?.candidates?.[0]?.groundingMetadata?.groundingChunks?.length) res = retry;
+  }
 
   const brief = (res.text ?? "").trim();
   if (!brief) throw new Error("Research returned an empty brief.");
