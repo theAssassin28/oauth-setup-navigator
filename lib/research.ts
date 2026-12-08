@@ -54,7 +54,23 @@ export interface ResearchSource {
   title: string;
 }
 
+/** Fallback when the full brief comes back ungrounded: a short, search-only task grounds far more reliably. */
+export function buildNarrowPrompt(query: string, website?: string): string {
+  return `Use Google Search now. Find the official pages for ${query}${website ? ` (${website})` : ""} on these topics, and nothing from memory:
+- how to create or register an OAuth app (developer portal)
+- OAuth scopes / authentication documentation
+- app review, approval or marketplace publishing
+- API pricing, plans or rate limits
+- the Composio toolkit page for ${query} (docs.composio.dev/toolkits)
+
+Then answer under these headings with tagged bullets ([OFFICIAL], [COMPOSIO], [COMMUNITY], [UNVERIFIED]), using only what the pages say:
+${RESEARCH_HEADINGS.map((h) => `## ${h}`).join("\n")}`;
+}
+
 export interface ResearchResult {
+  /** How many model calls it took, and which one (1-based) was grounded; 0 = none. */
+  attempts: number;
+  groundedAttempt: number;
   brief: string;
   sources: ResearchSource[];
   rawChunkCount: number;
@@ -108,7 +124,7 @@ export async function runResearch(query: string, website: string | undefined, ti
   const t0 = Date.now();
   const model = researchModel();
   const deadline = t0 + timeoutMs;
-  const call = (contents: string) =>
+  const call = (contents: string, temperature: number) =>
     withRetry(
       (msLeft) =>
         gemini().models.generateContent({
@@ -117,23 +133,43 @@ export async function runResearch(query: string, website: string | undefined, ti
           config: {
             systemInstruction: SYSTEM,
             tools: [{ googleSearch: {} }],
-            temperature: 0.2,
+            temperature,
             abortSignal: AbortSignal.timeout(Math.max(3_000, msLeft)),
           },
         }),
       deadline,
     );
-  let res = await call(buildResearchPrompt(query, website));
-  // Flash-Lite sometimes answers from memory without searching. Retry once, insisting on search.
-  if (!res.candidates?.[0]?.groundingMetadata?.groundingChunks?.length && deadline - Date.now() > 8_000) {
-    const retry = await call(
-      `${buildResearchPrompt(query, website)}\n\nIMPORTANT: your previous answer did not use Google Search. Run the searches now and base every fact on the pages you find.`,
-    ).catch(() => null);
-    if (retry?.candidates?.[0]?.groundingMetadata?.groundingChunks?.length) res = retry;
+  const grounded = (r: Awaited<ReturnType<typeof call>> | null) => !!r?.candidates?.[0]?.groundingMetadata?.groundingChunks?.length;
+  // Flash-Lite sometimes runs searches but answers without grounding chunks. Try up to three prompts,
+  // stopping at the first grounded answer, while enough of the budget is left for a real call.
+  const prompts = [
+    { contents: buildResearchPrompt(query, website), temperature: 0.2 },
+    {
+      contents: `${buildResearchPrompt(query, website)}\n\nIMPORTANT: your previous answer did not use Google Search. Run the searches now and base every fact on the pages you find.`,
+      temperature: 0.4,
+    },
+    { contents: buildNarrowPrompt(query, website), temperature: 0.7 },
+  ];
+  let res = await call(prompts[0].contents, prompts[0].temperature);
+  const first = res;
+  let attempts = 1;
+  let groundedAttempt = grounded(res) ? 1 : 0;
+  for (let i = 1; i < prompts.length && !groundedAttempt && deadline - Date.now() > 8_000; i++) {
+    attempts++;
+    const retry = await call(prompts[i].contents, prompts[i].temperature).catch(() => null);
+    if (grounded(retry)) {
+      res = retry!;
+      groundedAttempt = i + 1;
+    }
   }
 
-  const brief = (res.text ?? "").trim();
+  let brief = (res.text ?? "").trim();
   if (!brief) throw new Error("Research returned an empty brief.");
+  // The narrow prompt's brief is short; keep the first (ungrounded) brief as clearly marked notes.
+  const firstText = (first.text ?? "").trim();
+  if (groundedAttempt === 3 && firstText) {
+    brief += `\n\n## UNGROUNDED NOTES (model memory, not from search: label anything from here unverified)\n${firstText}`;
+  }
 
   const meta = res.candidates?.[0]?.groundingMetadata;
   const chunks = (meta?.groundingChunks ?? []).map((c) => c.web).filter((w): w is { uri?: string; title?: string } => !!w?.uri);
@@ -157,6 +193,8 @@ export async function runResearch(query: string, website: string | undefined, ti
   }
 
   return {
+    attempts,
+    groundedAttempt,
     brief,
     sources,
     rawChunkCount: chunks.length,

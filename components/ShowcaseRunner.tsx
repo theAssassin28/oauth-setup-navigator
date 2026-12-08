@@ -156,7 +156,7 @@ export function ShowcaseRunner({ recorded, latest }: { recorded: ShowcaseRun; la
             </div>
             <dl className="grid grid-cols-3 gap-6 sm:gap-8 sm:text-right">
               <div><dt className="eyebrow">Total</dt><dd className="stat">{sec(run.trace.total_ms || total)}</dd></div>
-              <div><dt className="eyebrow">AI calls</dt><dd className="stat">{2 + (run.trace.structure.repaired ? 1 : 0)}</dd></div>
+              <div><dt className="eyebrow">AI calls</dt><dd className="stat">{(run.trace.research.attempts ?? 1) + 1 + (run.trace.structure.repaired ? 1 : 0)}</dd></div>
               <div><dt className="eyebrow">Links checked</dt><dd className="stat">{run.trace.verify.checks.length}</dd></div>
             </dl>
           </div>

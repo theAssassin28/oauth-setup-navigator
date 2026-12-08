@@ -30,7 +30,7 @@ npm run dev
 | `GEMINI_MODEL` | No | Stage 3 (JSON mode). Default `gemini-3.5-flash-lite`, the cheapest stable Flash-family model. `gemini-2.5-flash` was retired on Dec 1, 2026. |
 | `GEMINI_RESEARCH_MODEL` | No | Stage 1 (Search grounding). Default `gemini-2.5-flash-lite`, the only Flash model whose grounding works on a free key (v1beta API). Set it to a 3.x model on a paid key. |
 
-**Free-tier limits (checked 2026-12-08):** 20 requests per model per day. One live guide uses 1 to 2 research calls and 1 to 2 structure calls, so a free key gives about 10 live guides a day. Transient 429/503 errors are retried with backoff, and when the daily quota runs out the UI says so and shows the reset time.
+**Free-tier limits (checked 2026-12-08):** 20 requests per model per day. One live guide uses 1 to 3 research calls (it retries with a narrower search prompt when the answer isn't grounded) and 1 to 2 structure calls, so a free key gives roughly 6 to 10 live guides a day. Transient 429/503 errors are retried with backoff, and when the daily quota runs out the UI says so and shows the reset time.
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | For deploy | Without them the app falls back to an in-memory store and rate limiter, and logs a warning. That works locally, but share links won't survive restarts or work across instances. |
 
 Without a Gemini key, the curated guides, directory, audit page and API all work. Live generation returns a clear "not configured" message.
@@ -42,6 +42,7 @@ Without a Gemini key, the curated guides, directory, audit page and API all work
 | `npx tsx scripts/generate.ts "Linear"` | Runs the live pipeline from the CLI (`--out guide.json` saves it). Without a key, it still runs the probe stage live. |
 | `npx tsx scripts/verify-curated.ts` | Re-runs Stage 4 URL checks on curated guides and writes the HTTP statuses back. |
 | `npx tsx scripts/audit.ts [slug…]` | Runs the accuracy audit and writes `data/audit.json` plus the raw live guides to `data/audit-live/`. Manual notes are preserved. Apps you don't name keep their previous rows. |
+| `npm test` | Unit tests for the evidence rule and source classification. |
 | `npx tsx scripts/audit.ts --rescore` | Re-applies the comparison rules to the saved live outputs. Makes no Gemini calls. |
 
 ### Deploy
@@ -124,6 +125,7 @@ Agreement = (match + 0.5 × partial) / all fields, where `live_unverified` count
 - No logged-in automation. Post-login UI steps rely on official docs and manual field notes.
 - Pricing and review queues change often. Every guide shows its verification date, and live guides are cached for 7 days.
 - Search grounding costs money on Gemini 3+. The free key uses `gemini-2.5-flash-lite` for research, which is capped at 20 requests per model per day. A 15-per-hour-per-IP limit and 7-day caching bound usage.
-- Flash-Lite sometimes answers without searching. Stage 1 retries once and insists on search; if that fails too, claims stay `unverified`.
+- Flash-Lite sometimes runs searches but returns no grounding data. Stage 1 then tries twice more (insisting on search, then a narrow search-only prompt). If all three come back ungrounded, provider claims are `unverified`; the provider's discovery document, when found, is still pinned as an official source.
+- Evidence rule (`evidenceFor` in `lib/structure.ts`, tested in `tests/`): Composio's toolkit page only supports claims about Composio, `official_docs` needs an official or relevant Composio source, and community-only support is capped at `community`.
 - Live guides are only as good as what search surfaces. The audit measures this, but on only five apps.
 - The audit's text comparisons use token and regex rules. They're transparent but blunt, so read the per-row method and add notes.

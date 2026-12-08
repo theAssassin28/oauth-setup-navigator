@@ -114,6 +114,8 @@ Rules:
 - PROBE and COMPOSIO TOOLKIT blocks marked "VERIFIED LIVE" are ground truth and override the brief.
 - confidence: "official_docs" for facts tagged [OFFICIAL] or [COMPOSIO]; "community" for [COMMUNITY]; "unverified" for [UNVERIFIED] or anything uncertain.
 - source_ids must be ids from SOURCES (e.g. "s1"). Use [] if no source supports the claim, and then confidence must be "unverified".
+- A Composio source only supports claims about Composio. Don't cite it for the provider's portal, review times, prices or caps.
+- Anything taken from an "UNGROUNDED NOTES" section of the brief is "unverified" with [] source_ids.
 - If a metric is NOT FOUND, say so plainly in its value (e.g. "Not documented") with confidence "unverified".
 - Put every NOT FOUND / UNVERIFIED item that matters into could_not_verify.
 - managed_auth_available: follow the COMPOSIO TOOLKIT block if it states Yes/No; otherwise "yes"/"no" only if Composio docs in the brief state it, else "unknown". The triage_recommendation must agree with it.
@@ -139,8 +141,40 @@ RESEARCH BRIEF:
 ${args.brief}`;
 }
 
-function asConfidence(v: string): OAuthGuide["steps"][number]["confidence"] {
+type Conf = OAuthGuide["steps"][number]["confidence"];
+function asConfidence(v: string): Conf {
   return v === "official_docs" || v === "community" ? v : "unverified";
+}
+
+const mentionsComposio = (text: string) => /composio/i.test(text);
+
+/**
+ * Evidence rule: a claim's label must be backed by the sources it cites.
+ * - Composio's toolkit page only supports claims about Composio. Citing it for a provider fact
+ *   (portal steps, wait times, prices) doesn't count.
+ * - "official_docs" needs at least one official (or relevant Composio) source; community-only
+ *   support caps it at "community".
+ * - No usable source means "unverified" with no ids.
+ */
+export function evidenceFor(claimed: string, ids: string[], text: string, sources: GuideSource[]): { confidence: Conf; source_ids?: string[] } {
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  const usable = ids.filter((id) => {
+    const src = byId.get(id);
+    return !!src && (src.type !== "composio" || mentionsComposio(text));
+  });
+  if (!usable.length) return { confidence: "unverified" };
+  let confidence = asConfidence(claimed);
+  if (confidence === "official_docs" && !usable.some((id) => byId.get(id)!.type !== "community")) confidence = "community";
+  return { confidence, source_ids: usable };
+}
+
+/** Labels for claims that carry no source ids (blockers, artifact): official_docs needs provider sources to exist at all. */
+function uncitedConfidence(claimed: string, text: string, sources: GuideSource[]): Conf {
+  const c = asConfidence(claimed);
+  if (c !== "official_docs") return c;
+  const official = sources.some((s) => s.type === "official");
+  const composio = sources.some((s) => s.type === "composio");
+  return official || (composio && mentionsComposio(text)) ? c : "unverified";
 }
 
 /** Deterministic repairs that don't need a model: unknown ids, numbering, empty optionals. */
@@ -153,9 +187,8 @@ export function assembleGuide(
   const metric = (m: Draft["setup_effort"]) => {
     const value = m.value?.trim() || "Not documented";
     // "Not documented" is an absence of evidence: never label it as sourced.
-    const source_ids = /^not (documented|found)/i.test(value) ? [] : keep(m.source_ids);
-    const confidence = source_ids.length ? asConfidence(m.confidence) : "unverified";
-    return { value, confidence, ...(source_ids.length ? { source_ids } : {}) };
+    const ev = /^not (documented|found)/i.test(value) ? { confidence: "unverified" as Conf } : evidenceFor(m.confidence, keep(m.source_ids), value, ctx.sources);
+    return { value, ...ev };
   };
   const safeUrl = (u?: string) => {
     if (!u) return undefined;
@@ -219,7 +252,7 @@ export function assembleGuide(
       human_required: (draft.human_required ?? []).filter((s) => s?.trim()),
     },
     steps: (draft.steps ?? []).map((s, i) => {
-      const source_ids = keep(s.source_ids);
+      const ev = evidenceFor(s.confidence, keep(s.source_ids), `${s.title} ${s.instructions}`, ctx.sources);
       let portal = safeUrl(s.portal_url);
       if (portal && seenPortals.has(portal)) portal = undefined; // only on the first step that opens it
       if (portal) seenPortals.add(portal);
@@ -230,8 +263,7 @@ export function assembleGuide(
         instructions: s.instructions,
         ...(portal ? { portal_url: portal } : {}),
         ...(s.gotcha?.trim() ? { gotcha: s.gotcha.trim() } : {}),
-        confidence: source_ids.length ? asConfidence(s.confidence) : "unverified",
-        ...(source_ids.length ? { source_ids } : {}),
+        ...ev,
       };
     }),
     ...(art?.include && art.content?.trim()
@@ -240,7 +272,7 @@ export function assembleGuide(
             title: art.title,
             language: (["yaml", "json", "text"].includes(art.language) ? art.language : "text") as "yaml" | "json" | "text",
             content: art.content,
-            confidence: asConfidence(art.confidence),
+            confidence: uncitedConfidence(art.confidence, `${art.title} ${art.content}`, ctx.sources),
           },
         }
       : {}),
@@ -248,7 +280,7 @@ export function assembleGuide(
       blocker: b.blocker,
       severity: (["high", "medium", "low"].includes(b.severity) ? b.severity : "medium") as "high" | "medium" | "low",
       workaround: b.workaround,
-      confidence: asConfidence(b.confidence),
+      confidence: uncitedConfidence(b.confidence, `${b.blocker} ${b.workaround}`, ctx.sources),
     })),
     verification_log: {
       tested_live,

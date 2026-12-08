@@ -37,26 +37,33 @@ function hostOf(url: string): string {
 }
 
 /** Label each resolved grounding source. Composio > official (same registrable domain or slug in host) > community. */
+export interface PinnedSource {
+  url: string;
+  title: string;
+  /** Pinned sources may state their type (a provider's discovery doc may live on a different domain). */
+  type?: GuideSource["type"];
+}
+
 export function classifySources(
   raw: { url: string; title: string }[],
   slug: string,
   website?: string,
-  pinned: { url: string; title: string }[] = [],
+  pinned: PinnedSource[] = [],
 ): GuideSource[] {
   const norm = (u: string) => u.replace(/[#?].*$/, "").replace(/\/$/, "");
   const pinnedSet = new Set(pinned.map((p) => norm(p.url)));
-  raw = [...pinned, ...raw.filter((r) => !pinnedSet.has(norm(r.url)))];
+  const all: PinnedSource[] = [...pinned, ...raw.filter((r) => !pinnedSet.has(norm(r.url)))];
   const appDomain = website ? registrableDomain(hostOf(website)) : "";
   const slugToken = slug.split("-")[0];
-  const typed = raw.map((r) => {
+  const typed = all.map((r) => {
     const host = hostOf(r.url);
     const reg = registrableDomain(host);
-    const type: GuideSource["type"] = /(^|\.)composio\.dev$/.test(host)
+    const type: GuideSource["type"] = r.type ?? (/(^|\.)composio\.dev$/.test(host)
       ? "composio"
       : (appDomain && reg === appDomain) || (slugToken.length > 2 && reg.split(".")[0] === slugToken)
         ? "official"
-        : "community";
-    return { ...r, type };
+        : "community");
+    return { url: r.url, title: r.title, type };
   });
   const rank = { official: 0, composio: 1, community: 2 } as const;
   return typed
@@ -106,8 +113,10 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000, o
   }
   log.push({
     stage: "research",
-    action: `Grounded search with ${research.model} (${research.searchQueries.length} queries)`,
-    result: `${research.sources.length} sources resolved from ${research.rawChunkCount} grounding chunks; ${research.droppedRedirects} unresolvable redirects dropped`,
+    action: `Grounded search with ${research.model} (${research.searchQueries.length} queries, ${research.attempts} attempt${research.attempts > 1 ? "s" : ""})`,
+    result: research.groundedAttempt
+      ? `${research.sources.length} sources resolved from ${research.rawChunkCount} grounding chunks${research.groundedAttempt > 1 ? ` (grounded on attempt ${research.groundedAttempt})` : ""}; ${research.droppedRedirects} unresolvable redirects dropped`
+      : `No grounded sources after ${research.attempts} attempts; provider claims without a live check are marked unverified`,
     ms: research.ms,
   });
   emit({ stage: "research", status: "done", message: `${research.sources.length} sources found`, data: { queries: research.searchQueries } });
@@ -139,7 +148,11 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000, o
 
   // ---- Stage 3: structure ----
   emit({ stage: "structure", status: "start", message: "Structuring the guide (JSON mode)…" });
-  const pinned = composio.found && composio.page_url ? [{ url: composio.page_url, title: `Composio: ${name} toolkit` }] : [];
+  const pinned: PinnedSource[] = [];
+  if (composio.found && composio.page_url) pinned.push({ url: composio.page_url, title: `Composio: ${name} toolkit`, type: "composio" });
+  // The provider's own discovery document is first-party evidence for endpoints and PKCE, even when search fails.
+  if (probe.data.well_known_found && probe.data.discovery_url)
+    pinned.push({ url: probe.data.discovery_url, title: `${name} OAuth/OpenID discovery document (fetched live)`, type: "official" });
   const sources = classifySources(research.sources, slug, website, pinned);
   let structured;
   try {
@@ -178,6 +191,7 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000, o
     models: { research: research.model, structure: structured.guide.model ?? "unknown" },
     research: {
       ms: research.ms,
+      attempts: research.attempts,
       queries: research.searchQueries,
       query_count: research.searchQueries.length,
       grounding_chunks: research.rawChunkCount,

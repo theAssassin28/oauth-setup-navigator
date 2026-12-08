@@ -147,7 +147,7 @@ export interface RunTrace {
   /** "recorded" = captured by the pipeline; "reconstructed" = rebuilt from a guide's agent_run_log. */
   origin: "recorded" | "reconstructed";
   models: { research: string; structure: string };
-  research: { ms: number; queries: string[]; query_count: number; grounding_chunks: number; sources_found: number; brief_excerpt?: string };
+  research: { ms: number; attempts?: number; queries: string[]; query_count: number; grounding_chunks: number; sources_found: number; brief_excerpt?: string };
   probe: { ms: number; domains_tried: string[]; discovery_url?: string; found: boolean };
   composio: { ms: number; found: boolean; toolkit_slug?: string; managed: boolean | "unknown"; page_url?: string };
   structure: { ms: number; repaired: boolean; sources_offered: number; sources_kept: number };

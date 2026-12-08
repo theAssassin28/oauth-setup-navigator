@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build && node scripts/check-secrets.mjs",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
