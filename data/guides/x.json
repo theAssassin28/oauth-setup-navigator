@@ -1,0 +1,223 @@
+{
+  "slug": "x",
+  "app_name": "X (Twitter)",
+  "website": "https://x.com",
+  "generated_by": "curated",
+  "generated_at": "2026-12-08T00:00:00Z",
+  "last_verified_at": "2026-12-08",
+  "next_action": "Estimate your monthly read/write volume and its cost under X's pay-per-usage pricing. Then create an app at console.x.com, buy credits, and set a spending limit before you write any code. Composio no longer offers managed X credentials.",
+  "composio_context": {
+    "managed_auth_available": false,
+    "triage_recommendation": "Yes, you need your own X developer app. Composio removed managed credentials for the Twitter toolkit in February 2026. Nothing works until you've bought API credits. Whether you build is mostly a cost question: model your agent's reads and writes first.",
+    "migration_warning": "Connections made on Composio's former managed X app can't move to your app. Tokens are bound to the client ID, so users must reconnect through your auth config and their triggers must be recreated.",
+    "redirect_uri_note": "Under your app's OAuth 2.0 settings, register the exact Redirect URI shown in your Composio Auth Config form (docs: https://backend.composio.dev/api/v3/toolkits/auth/callback; legacy https://backend.composio.dev/api/v1/auth-apps/add). X requires an exact match and allows up to 10 callback URLs per app."
+  },
+  "summary_metrics": {
+    "difficulty": "Gated",
+    "difficulty_reason": "Technically simple (OAuth 2.0 with PKCE), but every API call costs money. You must buy credits upfront, and there's no managed fallback on Composio.",
+    "setup_effort": {
+      "value": "Minutes to create the app and OAuth 2.0 settings once credits are purchased.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s4"
+      ]
+    },
+    "approval_wait": {
+      "value": "No review step documented. Usable once credits are bought in the Developer Console.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s1",
+        "s4"
+      ]
+    },
+    "cost_or_tier_gate": {
+      "value": "Pay-per-usage, no subscriptions. Post read $0.005, user read $0.010, post create $0.015, post create with URL $0.200. Capped at 3M post reads per billing cycle. Enterprise is a separate plan.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    }
+  },
+  "agent_vs_human": {
+    "agent_can_prepare": [
+      "Model monthly cost from the agent's expected reads and writes",
+      "Pick the minimal OAuth 2.0 scopes (tweet.read, tweet.write, users.read, offline.access)",
+      "Generate PKCE verifier/challenge pairs (S256) for testing",
+      "Write a spending-limit and auto-recharge policy"
+    ],
+    "human_required": [
+      "Sign in to console.x.com and create the app",
+      "Buy API credits with a payment method and set the spending limit",
+      "Store the client secret (shown once)",
+      "Paste credentials into the Composio auth config"
+    ]
+  },
+  "steps": [
+    {
+      "step_number": 1,
+      "title": "Model your monthly cost",
+      "actor": "agent_assisted",
+      "instructions": "Count expected reads (posts at $0.005, users at $0.010) and writes ($0.015 per post, $0.200 if it contains a URL). Repeat reads of the same resource within a 24-hour UTC window aren't charged again.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s1"
+      ]
+    },
+    {
+      "step_number": 2,
+      "title": "Create the app in the Developer Console",
+      "actor": "human",
+      "instructions": "Sign in at console.x.com and click Create App. Copy the credentials when they're shown, because they're displayed once.",
+      "portal_url": "https://console.x.com",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s4"
+      ]
+    },
+    {
+      "step_number": 3,
+      "title": "Buy credits and set a spending limit",
+      "actor": "human",
+      "instructions": "Purchase credits upfront in the Developer Console. Set a per-billing-cycle spending limit, and optionally auto-recharge with a threshold and amount.",
+      "gotcha": "When the spending limit is reached, requests are blocked, so your agent will fail closed mid-cycle. Alert before you hit it.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s1"
+      ]
+    },
+    {
+      "step_number": 4,
+      "title": "Configure OAuth 2.0 as a confidential Web App",
+      "actor": "human",
+      "instructions": "Set up OAuth 2.0 user authentication with type Web App (a confidential client that receives a client secret). Add the Composio Redirect URI as a callback URL.",
+      "gotcha": "Callback URLs must match exactly (max 10). Use https in production, and http://127.0.0.1 rather than localhost for local development.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s4",
+        "s3"
+      ]
+    },
+    {
+      "step_number": 5,
+      "title": "Choose scopes including offline.access",
+      "actor": "agent_assisted",
+      "instructions": "Request tweet.read, users.read, and tweet.write if the agent posts, plus offline.access so you get a refresh token. Without it, access tokens expire after 2 hours.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s3"
+      ]
+    },
+    {
+      "step_number": 6,
+      "title": "Create the Composio auth config and test",
+      "actor": "human",
+      "instructions": "Create a Twitter auth config in Composio with your Client ID, Client Secret, and scopes, then connect a test account. The authorization-code-with-PKCE flow is handled by the auth config. X accepts S256 or plain, so prefer S256 in your own code.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s5",
+        "s3"
+      ]
+    }
+  ],
+  "copyable_artifact": {
+    "title": "X OAuth 2.0 scopes for a posting agent",
+    "language": "text",
+    "content": "tweet.read\ntweet.write\nusers.read\noffline.access\n# optional\nlike.write\nbookmark.read\nmedia.write",
+    "confidence": "official_docs"
+  },
+  "blockers_and_workarounds": [
+    {
+      "blocker": "No free usage: every read and write costs credits",
+      "severity": "high",
+      "workaround": "Cache aggressively (24h dedup window), prefer owned-read endpoints ($0.001), and avoid posting URLs where possible ($0.200 vs. $0.015).",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Spending limit blocks all requests when reached",
+      "severity": "high",
+      "workaround": "Enable auto-recharge with a sensible threshold and alert on balance.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "No Composio managed credentials for X since February 2026",
+      "severity": "medium",
+      "workaround": "Bring your own app from day one. There's no managed fallback while you wait.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "OAuth 1.0a disabled for new apps; retires March 31, 2027",
+      "severity": "medium",
+      "workaround": "Build on OAuth 2.0 with PKCE only.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Pay-per-usage capped at 3M post reads per billing cycle",
+      "severity": "low",
+      "workaround": "For larger volumes, apply for an Enterprise plan through X's interest form.",
+      "confidence": "official_docs"
+    }
+  ],
+  "field_notes": [],
+  "verification_log": {
+    "tested_live": [
+      "URL check 2026-12-08: 6 unique links: 6 public, 0 login wall, 0 bot-protected, 0 broken"
+    ],
+    "sourced_from_docs": [
+      "Pay-per-usage pricing, per-resource rates, 3M read cap, spending limits, credits (s1, s2)",
+      "OAuth 2.0 authorization code with PKCE; S256 or plain; 2-hour tokens; offline.access (s3)",
+      "Client types; callback URL rules; console.x.com; OAuth 1.0a retirement March 31, 2027 (s4)",
+      "Composio removed managed Twitter credentials in February 2026 (s5)"
+    ],
+    "could_not_verify": [
+      "The date X moved to pay-per-usage, and whether the Free tier is closed to new developers (docs only say 'no subscriptions')",
+      "That Basic/Pro subscriptions were formally retired (implied by 'no subscriptions', not stated)",
+      "Minimum credit purchase amount",
+      "Exact field names in the console's user authentication settings (console.x.com returned HTTP 402 to our unauthenticated fetch)",
+      "Scope names account.follows.read/write, which appear in an X sample URL but not in its scope table"
+    ]
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "X API: Pricing",
+      "url": "https://docs.x.com/x-api/getting-started/pricing",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s2",
+      "label": "X API: About the X API",
+      "url": "https://docs.x.com/x-api/getting-started/about-x-api",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s3",
+      "label": "X: OAuth 2.0 Authorization Code Flow with PKCE",
+      "url": "https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s4",
+      "label": "X: Developer apps",
+      "url": "https://docs.x.com/fundamentals/developer-apps",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s5",
+      "label": "Composio: Twitter toolkit",
+      "url": "https://docs.composio.dev/toolkits/twitter",
+      "type": "composio",
+      "status": "reachable_public",
+      "http_status": 200
+    }
+  ],
+  "agent_run_log": []
+}

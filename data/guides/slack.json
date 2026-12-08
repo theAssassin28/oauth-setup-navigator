@@ -1,0 +1,245 @@
+{
+  "slug": "slack",
+  "app_name": "Slack",
+  "website": "https://slack.com",
+  "generated_by": "curated",
+  "generated_at": "2026-12-08T00:00:00Z",
+  "last_verified_at": "2026-12-08",
+  "next_action": "Decide whether you need Slack message triggers. If you don't, ship on Composio's Standard managed Slack app. If you do, or you need your own branding, create your app from the manifest below at api.slack.com/apps?new_app=1, then activate public distribution.",
+  "composio_context": {
+    "managed_auth_available": true,
+    "triage_recommendation": "Composio offers two managed Slack apps. Standard is approved by Slack but does not receive the four message triggers (SLACK_CHANNEL_MESSAGE_RECEIVED, SLACK_DIRECT_MESSAGE_RECEIVED, SLACK_RECEIVE_BOT_MESSAGE, SLACK_RECEIVE_MESSAGE). Legacy receives every trigger but isn't approved by Slack and gets lower rate limits. Use Standard unless you need message triggers. Bring your own app for your own branding, your own rate-limit standing, or a Marketplace listing. Also choose between the Slack toolkit (acts as the user) and the Slackbot toolkit (posts as a bot).",
+    "migration_warning": "Tokens are bound to the OAuth client ID. If you later move from Composio-managed auth to your own Slack app, existing connected accounts can't be migrated: every user must reconnect, and each reconnected user's triggers must be recreated. Managed accounts keep working on the old auth config until you disable it.",
+    "redirect_uri_note": "Put the exact Redirect URI shown in your Composio Auth Config form into oauth_config.redirect_urls (or OAuth & Permissions → Redirect URLs). Composio's auth-config docs give https://backend.composio.dev/api/v3/toolkits/auth/callback. Older toolkit pages show https://backend.composio.dev/api/v1/auth-apps/add. Slack requires HTTPS and no '#' anchor."
+  },
+  "summary_metrics": {
+    "difficulty": "Medium",
+    "difficulty_reason": "Creating the app is instant with a manifest. The complexity is in distribution: unlisted apps get throttled history APIs, and a Marketplace listing needs 10+ active workspaces plus a review that can take weeks.",
+    "setup_effort": {
+      "value": "Minutes with an app manifest (paste YAML, pick a dev workspace, Create). Add time for event subscriptions if you use triggers.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    "approval_wait": {
+      "value": "None for your own workspace or unlisted public distribution. Marketplace: up to 10 business days for preliminary review, then up to 10 weeks for functional review of new apps (6 weeks for resubmissions).",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s3",
+        "s4"
+      ]
+    },
+    "cost_or_tier_gate": {
+      "value": "Free to create. Unlisted distributed apps (new installs since May 29, 2025): conversations.history and conversations.replies limited to 1 request/min and 15 objects. Marketplace and internal apps are exempt.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s6",
+        "s7"
+      ]
+    }
+  },
+  "agent_vs_human": {
+    "agent_can_prepare": [
+      "Generate the app manifest YAML (scopes, redirect URLs, bot user, settings)",
+      "Map your agent's actions to the minimal bot and user scopes",
+      "Check whether your use case needs the message triggers that Composio Standard lacks",
+      "Draft Marketplace listing copy and scope justifications"
+    ],
+    "human_required": [
+      "Sign in and create the app in a development workspace (workspace admin approval may apply)",
+      "Activate Public Distribution and complete Slack's checklist",
+      "Copy the Client ID, Client Secret, and Verification Token into Composio",
+      "For Marketplace: get 10+ active workspaces, record the demo video, provide reviewer test accounts"
+    ]
+  },
+  "steps": [
+    {
+      "step_number": 1,
+      "title": "Pick toolkit and managed app variant",
+      "actor": "agent_assisted",
+      "instructions": "Choose the Slack toolkit (acts as the installing user) or Slackbot (posts as a bot, handles app mentions and slash commands). If you stay on managed auth, choose Standard unless you need the four message triggers. Those require Legacy or your own app.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s5"
+      ]
+    },
+    {
+      "step_number": 2,
+      "title": "Copy the Redirect URI from Composio",
+      "actor": "human",
+      "instructions": "Create a Slack (or Slackbot) auth config in Composio with your own credentials and copy the Redirect URI it shows. Put it into the manifest's redirect_urls.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s8"
+      ]
+    },
+    {
+      "step_number": 3,
+      "title": "Create the app from a manifest",
+      "actor": "human",
+      "instructions": "Open Create New App, choose to create it by pasting a manifest, paste the YAML below (edit the name, scopes, and redirect URL), pick a development workspace, then click Next and Create.",
+      "portal_url": "https://api.slack.com/apps?new_app=1",
+      "gotcha": "display_information.name is capped at 35 characters. Redirect URLs must be HTTPS.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "step_number": 4,
+      "title": "Activate public distribution",
+      "actor": "human",
+      "instructions": "In Manage Distribution → Share Your App with Other Workspaces, complete the checklist and click Activate Public Distribution. You get an 'Add to Slack' button and a shareable install URL. No Marketplace review is needed for this.",
+      "gotcha": "Unlisted distributed apps get Tier 1 limits on conversations.history and conversations.replies (1 request/min, 15 objects). An agent that reads channel history will feel this right away.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s3",
+        "s6"
+      ]
+    },
+    {
+      "step_number": 5,
+      "title": "Connect credentials in Composio",
+      "actor": "human",
+      "instructions": "From Basic Information, copy the Client ID and Client Secret into the Composio auth config. If you'll use Slack triggers, also copy the Verification Token and follow Composio's custom OAuth webhook setup for event subscriptions. Then create a fresh test connection.",
+      "gotcha": "Slackbot triggers need the verification token in the Slackbot auth config before you create the connection. With token rotation, repeated connections for the same user can invalidate older tokens.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s5",
+        "s8"
+      ]
+    },
+    {
+      "step_number": 6,
+      "title": "(Optional) Submit to the Slack Marketplace",
+      "actor": "human",
+      "instructions": "Once your app is installed on 10+ active workspaces (active in the last 28 days), submit for Marketplace review with a short demo video, only the scopes you actually use, and reviewer test accounts. Being listed lifts the non-Marketplace history rate limits.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s4",
+        "s6"
+      ]
+    }
+  ],
+  "copyable_artifact": {
+    "title": "Starter Slack app manifest (YAML)",
+    "language": "yaml",
+    "content": "# Paste at https://api.slack.com/apps?new_app=1 -> create from a manifest\n_metadata:\n  major_version: 2\n  minor_version: 1\ndisplay_information:\n  name: Acme Agent            # max 35 chars\n  description: AI agent that reads and posts in Slack for you\nfeatures:\n  bot_user:\n    display_name: Acme Agent  # max 80 chars\n    always_online: false\noauth_config:\n  redirect_urls:\n    # Replace with the exact Redirect URI from your Composio Auth Config form\n    - https://backend.composio.dev/api/v3/toolkits/auth/callback\n  scopes:\n    bot:\n      - chat:write\n      - channels:read\n      - channels:history\n      - users:read\n    user:\n      - channels:history\n      - chat:write\nsettings:\n  org_deploy_enabled: false\n  socket_mode_enabled: false\n  token_rotation_enabled: false",
+    "confidence": "official_docs"
+  },
+  "blockers_and_workarounds": [
+    {
+      "blocker": "Message triggers missing on Composio's Standard managed Slack app",
+      "severity": "high",
+      "workaround": "Use the Legacy managed app (lower rate limits, not Slack-approved) or bring your own Slack app with event subscriptions.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Unlisted apps throttled to 1 req/min and 15 objects on conversations.history/replies",
+      "severity": "high",
+      "workaround": "Get listed on the Slack Marketplace. Internal, single-workspace custom apps are exempt. Design the agent to read threads on demand rather than bulk-sync history.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Marketplace submission blocked until 10+ active workspaces",
+      "severity": "medium",
+      "workaround": "Run an unlisted pilot through public distribution to reach 10 active workspaces, then submit.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Marketplace review can take up to ~12 weeks end to end",
+      "severity": "medium",
+      "workaround": "Submit as early as possible and keep shipping on Composio managed auth in the meantime.",
+      "confidence": "official_docs"
+    }
+  ],
+  "field_notes": [],
+  "verification_log": {
+    "tested_live": [
+      "URL check 2026-12-08: 9 unique links: 9 public, 0 login wall, 0 bot-protected, 0 broken"
+    ],
+    "sourced_from_docs": [
+      "Manifest field names and limits (s1)",
+      "Create-from-manifest flow and portal URL (s2)",
+      "Public distribution steps and HTTPS requirements (s3)",
+      "Marketplace timelines and 10-active-workspace prerequisite (s4)",
+      "Composio Standard vs. Legacy managed apps and missing message triggers; Slack vs. Slackbot toolkits (s5)",
+      "Non-Marketplace rate limit change (s6, s7)"
+    ],
+    "could_not_verify": [
+      "Whether Slack enforced the non-Marketplace limits on existing installs on March 3, 2026 as scheduled in its changelog",
+      "Exact Composio event-subscription request URL for custom Slack apps (on the 'Custom OAuth webhooks' page, which wasn't read)",
+      "Whether the HTTPS rule blocks localhost redirect URLs during development"
+    ]
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Slack: App manifest reference",
+      "url": "https://docs.slack.dev/reference/app-manifest",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s2",
+      "label": "Slack: Configuring apps with app manifests",
+      "url": "https://docs.slack.dev/app-manifests/configuring-apps-with-app-manifests",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s3",
+      "label": "Slack: Distribution",
+      "url": "https://docs.slack.dev/distribution",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s4",
+      "label": "Slack Marketplace review guide",
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s5",
+      "label": "Composio: Slack toolkit",
+      "url": "https://docs.composio.dev/toolkits/slack",
+      "type": "composio",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s6",
+      "label": "Slack changelog: Rate limit changes for non-Marketplace apps",
+      "url": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps/",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s7",
+      "label": "Slack: conversations.history method",
+      "url": "https://docs.slack.dev/reference/methods/conversations.history/",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s8",
+      "label": "Composio: Custom auth configs",
+      "url": "https://docs.composio.dev/docs/custom-auth-configs",
+      "type": "composio",
+      "status": "reachable_public",
+      "http_status": 200
+    }
+  ],
+  "agent_run_log": []
+}

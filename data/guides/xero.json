@@ -1,0 +1,247 @@
+{
+  "slug": "xero",
+  "app_name": "Xero",
+  "website": "https://www.xero.com",
+  "generated_by": "curated",
+  "generated_at": "2026-12-08T00:00:00Z",
+  "last_verified_at": "2026-12-08",
+  "next_action": "Create your own Xero app now at developer.xero.com/app/manage, because Composio has no managed Xero app. Before launch, check the plan cap: the free Starter plan allows only 5 connected organisations and 1,000 calls/day.",
+  "composio_context": {
+    "managed_auth_available": false,
+    "triage_recommendation": "Yes, you need your own OAuth app. Composio lists Xero as bring-your-own OAuth. The app itself is instant to create. The real decision is which Xero developer plan you need for the number of customer organisations you expect to connect.",
+    "migration_warning": "No managed-to-custom migration applies here, but the same rule holds if you ever replace your Xero app: tokens are bound to the client ID, so users must reconnect and their triggers must be recreated.",
+    "redirect_uri_note": "In your Xero app's Redirect URIs, paste the exact Redirect URI shown in your Composio Auth Config form (docs: https://backend.composio.dev/api/v3/toolkits/auth/callback; legacy https://backend.composio.dev/api/v1/auth-apps/add). Copy it from the form."
+  },
+  "summary_metrics": {
+    "difficulty": "Medium",
+    "difficulty_reason": "Creating the app is self-serve and instant. Scale is gated: the free Starter plan caps you at 5 connections, more need paid plans, and 1,000+ connections need certification.",
+    "setup_effort": {
+      "value": "Minutes to create a Web app and secret. New apps (created from March 2, 2026) must request the new granular scopes.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s1",
+        "s5"
+      ]
+    },
+    "approval_wait": {
+      "value": "None to start on Starter (5 connections) or paid Core (50 connections). Plus and above require passing Xero certification. Xero doesn't state a certification timeline.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s2",
+        "s3"
+      ]
+    },
+    "cost_or_tier_gate": {
+      "value": "Multi-org plans: Starter free (5 connections, 1,000 calls/day), Core A$35 (50), Plus A$245 (1,000, certification), Advanced A$1,445 (10,000), Enterprise on application. Paid by credit card.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s2",
+        "s3"
+      ]
+    }
+  },
+  "agent_vs_human": {
+    "agent_can_prepare": [
+      "Estimate connections and daily call volume to pick a plan",
+      "Map agent actions to granular scopes (e.g. accounting.invoices instead of accounting.transactions)",
+      "Design retry/backoff for 429s (60 calls/min and 5 concurrent per connection)",
+      "Draft certification checklist answers"
+    ],
+    "human_required": [
+      "Sign in to the Xero developer portal and create the app",
+      "Generate and store the client secret",
+      "Choose a paid plan and enter a credit card when you pass 5 connections",
+      "Go through Xero certification for Plus or higher"
+    ]
+  },
+  "steps": [
+    {
+      "step_number": 1,
+      "title": "Size your plan",
+      "actor": "agent_assisted",
+      "instructions": "Estimate how many customer organisations will connect in the next 6–12 months and their daily calls. Starter (free) allows 5 connections and 1,000 calls/day. Core allows 50. Plus allows 1,000 and requires certification.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "step_number": 2,
+      "title": "Copy the Redirect URI from Composio",
+      "actor": "human",
+      "instructions": "Create a Xero auth config in Composio with your own credentials and copy the Redirect URI it shows.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s6",
+        "s7"
+      ]
+    },
+    {
+      "step_number": 3,
+      "title": "Create the Xero app",
+      "actor": "human",
+      "instructions": "In My Apps, create a new app. Choose the Web app (server-side, client secret) integration type, and enter your company URL and the Composio Redirect URI.",
+      "portal_url": "https://developer.xero.com/app/manage",
+      "gotcha": "New apps start on a free plan by default. Plan limits apply from the first connection.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s2",
+        "s4"
+      ]
+    },
+    {
+      "step_number": 4,
+      "title": "Generate a client secret and set granular scopes",
+      "actor": "human",
+      "instructions": "Generate the client secret, copy the client ID, and put both into the Composio auth config with granular scopes for the endpoints you call.",
+      "gotcha": "Apps created on or after March 2, 2026 use granular scopes. A call without the needed scope returns 401 with WWW-Authenticate: insufficent_scope. Older apps must move off broad scopes by September 2027.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s5"
+      ]
+    },
+    {
+      "step_number": 5,
+      "title": "Connect a test organisation",
+      "actor": "human",
+      "instructions": "Connect one organisation through Composio and confirm reads work. Keep in mind each connection counts toward your plan cap.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s2",
+        "s4"
+      ]
+    },
+    {
+      "step_number": 6,
+      "title": "Upgrade or certify before you hit the cap",
+      "actor": "human",
+      "instructions": "Before your 6th connected organisation, move to Core (50). Before 50, apply for Plus, which requires passing certification. Start certification early since no timeline is published.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s2",
+        "s3"
+      ]
+    }
+  ],
+  "blockers_and_workarounds": [
+    {
+      "blocker": "Free Starter plan caps you at 5 connected organisations and 1,000 calls/day",
+      "severity": "high",
+      "workaround": "Budget for Core (A$35, 50 connections) before your beta grows past 5 customers.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "More than 50 connections requires Plus, which requires certification",
+      "severity": "high",
+      "workaround": "Begin certification while still on Core. Xero publishes no timeline, so treat it as weeks.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Per-connection rate limits: 60 calls/minute, 5 concurrent; 10,000/min app-wide",
+      "severity": "medium",
+      "workaround": "Honor Retry-After on 429 responses and queue agent calls per tenant.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Broad legacy scopes rejected for apps created from March 2, 2026",
+      "severity": "medium",
+      "workaround": "Request granular scopes. Check that Composio's Xero auth config scopes match your app.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Refresh tokens expire after 60 days unused",
+      "severity": "low",
+      "workaround": "Keep connections warm or prompt reconnect for dormant tenants.",
+      "confidence": "official_docs"
+    }
+  ],
+  "field_notes": [],
+  "verification_log": {
+    "tested_live": [
+      "URL check 2026-12-08: 9 unique links: 9 public, 0 login wall, 0 bot-protected, 0 broken"
+    ],
+    "sourced_from_docs": [
+      "Plan tiers, connection caps, prices, credit-card billing (s2, s3)",
+      "Rate limits: 60/min, 5 concurrent, 1,000/day on free plans and 5,000/day on paid (s4)",
+      "Granular scopes from March 2, 2026; broad-scope migration by September 2027 (s5)",
+      "Access token 30 min, refresh token 60 days unused (s8)",
+      "Composio has no managed Xero OAuth app (s6)"
+    ],
+    "could_not_verify": [
+      "The '25 organisations for uncertified apps' cap from the original brief. Xero's current docs show plan-based caps (Starter 5, Core 50), so it appears superseded.",
+      "Billing period of the listed plan prices (assumed monthly)",
+      "Effective date of the new Xero developer pricing",
+      "Certification timeline",
+      "Whether Composio's default Xero scopes are granular-scope compatible",
+      "Exact integration-type labels in the 'New app' form (core oauth2 guide pages returned no body text)"
+    ]
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Xero: OAuth 2.0 auth flow",
+      "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s2",
+      "label": "Xero Developer: Pricing",
+      "url": "https://developer.xero.com/pricing",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s3",
+      "label": "Xero FAQ: Pricing and policy updates",
+      "url": "https://developer.xero.com/faq/pricing-and-policy-updates",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s4",
+      "label": "Xero FAQ: API limits",
+      "url": "https://developer.xero.com/faq/limits",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s5",
+      "label": "Xero FAQ: Granular scopes",
+      "url": "https://developer.xero.com/faq/granular-scopes",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s6",
+      "label": "Composio: Xero toolkit",
+      "url": "https://docs.composio.dev/toolkits/xero",
+      "type": "composio",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s7",
+      "label": "Composio: Custom auth configs",
+      "url": "https://docs.composio.dev/docs/custom-auth-configs",
+      "type": "composio",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s8",
+      "label": "Xero FAQ: OAuth 2.0",
+      "url": "https://developer.xero.com/faq/oauth2",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    }
+  ],
+  "agent_run_log": []
+}
