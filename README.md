@@ -45,7 +45,16 @@ Without a Gemini key, the curated guides, directory, audit page and API all work
 | `npx tsx scripts/audit.ts --rescore` | Re-applies the comparison rules to the saved live outputs. Makes no Gemini calls. |
 
 ### Deploy
-Vercel (Hobby is fine): import the repo, set the four env vars, deploy. `/api/generate` sets `maxDuration = 60` and `runtime = "nodejs"`.
+
+Vercel Hobby (free): import the repo, set the env vars below as **Environment Variables** (never `NEXT_PUBLIC_*`), and deploy. `/api/generate` sets `maxDuration = 60` and `runtime = "nodejs"`; the pipeline's budget is 55s.
+
+| Variable | Value |
+|---|---|
+| `GEMINI_API_KEY` | Your key. Mark it **Sensitive** in Vercel. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | From a free Upstash Redis database (REST API section). Mark the token **Sensitive**. |
+| `GEMINI_MODEL`, `GEMINI_RESEARCH_MODEL` | Optional. Leave unset for the defaults. |
+
+**Keeping the key server-side:** the key is only read in `lib/gemini.ts`, which only server code imports (the API route and scripts). `.env*` is gitignored except `.env.example`, which has empty values. `npm run build` runs `scripts/check-secrets.mjs` after `next build`, and the build fails if a Google API key pattern or the actual key or token value appears anywhere in `.next/static`.
 
 ---
 
