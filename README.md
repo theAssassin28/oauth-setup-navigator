@@ -3,7 +3,7 @@
 Evidence-backed guides for registering your own provider OAuth app and getting it approved, for AI agent builders on Composio.
 Five hand-verified guides cover five different failure modes, and a live 4-stage research agent handles any other app. Its accuracy is measured against those five on `/audit`.
 
-**Live URL:** _not deployed yet (see [Deploy](#deploy))_
+**Live URL:** https://composio-oauth-setup-navigator.vercel.app (Vercel Hobby + Upstash free). Start with the [sample walkthrough](https://composio-oauth-setup-navigator.vercel.app/walkthrough).
 
 ### 60-second demo path
 1. **Home:** filter the grid to **Hard**, then open **Gmail**. Read *Do this first*: launch on managed auth and start verification today.
