@@ -71,7 +71,7 @@ Vercel Hobby (free): import the repo, set the env vars below as **Environment Va
 |---|---|
 | **Understanding of the developer's problem** | Every guide opens with **Do this first** and a **"Do you need your own OAuth app right now?"** triage callout. The callout covers managed vs. bring-your-own auth, Composio's warning that switching later forces reconnects and recreated triggers, and the redirect-URI note. The five curated apps each show a different failure mode (clean baseline, config-as-code, security review, hidden connection cap, paywall). An **Agent vs. human** split shows what to delegate. |
 | **Useful, shareable guidance** | Stable `/guide/[slug]` share links, backed by Redis so they work across instances. **Copy share link**, **Copy as Markdown** (pastes cleanly into Slack and Notion), copyable artifacts (Slack manifest, scope lists). The page is scannable, with telemetry tucked into one collapsed drawer. The 100-app directory and autocomplete reach any app. |
-| **Sound judgment about evidence** | Four-level confidence taxonomy on every metric, step, blocker and artifact, always with text and an icon, never color alone. Sources are cited by id. The LLM never writes source URLs: they come only from resolved grounding metadata. Every URL gets a live HTTP check (public / login wall / bot-protected / broken). Uncertain items go in **Could not verify** rather than being guessed, and managed auth is shown as `unknown` when it can't be confirmed. Curated research that contradicted the brief is flagged openly (Xero's 25-org cap, see below). |
+| **Sound judgment about evidence** | Four-level confidence taxonomy on every metric, step, blocker and artifact, always with text and an icon, never color alone. Sources are cited by id. The LLM never writes source URLs: they come only from resolved grounding metadata. Every URL gets a live HTTP check (public / login wall / bot-protected / broken). Uncertain items go in **Could not verify** rather than being guessed, and managed auth is shown as `unknown` when it can't be confirmed. Where curated research contradicted a widely repeated claim, the guide says so openly (Xero's 25-org cap, see below). |
 | **Thoughtful use of agents** | Only two of the four stages use an LLM. Search grounding and JSON mode are split across separate calls because Gemini can't combine them. HTTP probes and verification are deterministic. Discovery documents are treated as ground truth. Zod validation runs with deterministic repairs plus one LLM repair retry. Accuracy is measured on `/audit` with rule-based comparisons rather than an LLM judge. Caching and rate limits keep cost bounded. |
 
 ---
@@ -107,15 +107,17 @@ Design: Godly "arion" (dark, flat, monochrome, square cards, pill controls, Inte
 
 | Badge | Meaning | How it's assigned |
 |---|---|---|
-| Tested live | Observed by a live HTTP request | Discovery documents fetched in Stage 2; URL reachability in Stage 4 |
-| Official docs | Stated in provider or Composio docs | Curated: read by hand. Live: facts tagged `[OFFICIAL]`/`[COMPOSIO]` in the grounded brief **and** backed by a valid source id |
-| Community | Blogs, forums, Q&A | Tagged `[COMMUNITY]` |
-| Unverified | Couldn't confirm | `NOT FOUND`/`[UNVERIFIED]`, or any claim without a valid source id |
+| Tested live | Observed by a live HTTP request | Discovery documents and Composio's toolkit page fetched in Stage 2; URL reachability in Stage 4 |
+| Official docs | Stated in provider or Composio docs | Curated: read by hand. Live: the claim cites a valid grounding source id whose source is classified `official` (the provider's own domain) or, for claims about Composio, `composio` (`evidenceFor` in `lib/structure.ts`) |
+| Community | Blogs, forums, Q&A | Live: the claim's only valid sources are classified `community`; it is capped here even if the model said otherwise |
+| Unverified | Couldn't confirm | `NOT FOUND` in the brief, or any claim without a valid source id |
+
+Source types come from the URL, not the model: the provider's registrable domain is `official`, `composio.dev` is `composio`, everything else is `community`. The model doesn't tag facts itself; since 2026-12-09 each sentence of the brief carries the ids of the search results that back it (see Limitations).
 
 URL statuses: **Public** (2xx, not a soft 404), **Login wall** (a redirect that introduces a sign-in page, or 401/402), **Bot protected** (403/429 or a Cloudflare/captcha page), **Broken** (404/410/5xx, soft 404, or timeout). Redirects are followed manually (up to 3 hops), so a docs path like `/api/auth/scopes` isn't mistaken for a login wall.
 
 Curated guides were researched on 2026-12-08 from official provider docs and Composio's toolkit pages. Each one lists its unconfirmed claims under **Could not verify**. Notable findings:
-- **Xero:** the "25 organisations for uncertified apps" cap from the original brief isn't in Xero's current docs. Xero now caps connections by plan: Starter is free with 5 connections, Core is A$35 for 50, and Plus is A$245 for 1,000 and requires certification. The guide uses the current plan caps.
+- **Xero:** the "25 organisations for uncertified apps" cap, often cited in older blog posts and LLM answers, isn't in Xero's current docs. Xero now caps connections by plan: Starter is free with 5 connections, Core is A$35 for 50, and Plus is A$245 for 1,000 and requires certification. The guide uses the current plan caps.
 - **X:** pay-per-usage with credits is confirmed ("no subscriptions"). The docs don't state when it changed or that the free tier is closed. Composio removed its managed X credentials in February 2026.
 - **GitHub:** OAuth Apps registered from Jan 5, 2027 only support expiring user tokens.
 
