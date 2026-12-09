@@ -37,7 +37,7 @@ export default async function Home() {
     <GeneratorProvider>
       <section className="border-b border-border">
         <div className="mx-auto max-w-5xl px-4 pb-14 pt-14 sm:px-6 sm:pt-20">
-          <p className="eyebrow">For AI agent builders on Composio</p>
+          <p className="eyebrow">For teams building AI agents</p>
           <h1 className="display mt-5 max-w-3xl">Know your OAuth blockers before launch.</h1>
           <p className="mt-5 max-w-[60ch] text-[17px] leading-relaxed text-muted">
             How long until your users can connect: what to do first, whether you need your own OAuth app yet, what blocks approval, and what an agent

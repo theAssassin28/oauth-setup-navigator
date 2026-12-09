@@ -1,5 +1,5 @@
 {
-  "name": "composio-oauth-setup-navigator",
+  "name": "oauth-setup-navigator",
   "version": "0.1.0",
   "private": true,
   "scripts": {

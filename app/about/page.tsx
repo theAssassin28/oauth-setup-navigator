@@ -11,7 +11,7 @@ const STAGES = [
     name: "Research",
     how: "Gemini with Google Search grounding, plain-text output",
     what:
-      "Writes a brief under fixed headings (portal URL, scopes, review timelines, tier gates, caps, Composio managed-auth status, blockers). Every fact is tagged OFFICIAL / COMPOSIO / COMMUNITY / UNVERIFIED, and anything not found is written as NOT FOUND. Google's grounding redirect URLs are resolved to real destinations; unresolvable ones are dropped.",
+      "Writes a brief under fixed headings (portal URL, scopes, review timelines, tier gates, caps, Composio managed-auth status, blockers). Each sentence carries the ids of the search results that back it, and anything not found is written as NOT FOUND. Google's grounding redirect URLs are resolved to real destinations; unresolvable ones are dropped.",
   },
   {
     n: 2,
@@ -42,8 +42,8 @@ export default function About() {
       <header>
         <h1 className="font-display text-[34px] leading-[1.08] tracking-[-0.03em] sm:text-[44px]">About</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-muted">
-          AI agent builders on Composio usually start on Composio-managed OAuth apps. They need their own provider OAuth app when Composio has no managed
-          app (bring your own OAuth), when they want their own branding on the consent screen, or when they need custom scopes, dedicated rate limits, or an
+          AI agent builders usually start on an integration platform&apos;s managed OAuth apps (on Composio, Composio-managed auth). They need their own
+          provider OAuth app when the platform has no managed app (bring your own OAuth), when they want their own branding on the consent screen, or when they need custom scopes, dedicated rate limits, or an
           enterprise instance. Then they have to register an app with the provider, and often get it reviewed before external users can connect.
         </p>
       </header>

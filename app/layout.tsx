@@ -26,7 +26,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: { default: "OAuth Setup Navigator", template: "%s · OAuth Setup Navigator" },
   description:
-    "Evidence-backed guides for registering a provider OAuth app and getting it approved, for AI agent builders using Composio.",
+    "Evidence-backed guides for registering a provider OAuth app and getting it approved, for teams building AI agents.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -56,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/about" className="hover:text-fg sm:hidden">About</Link>
             <Link href="/live/gmail" className="hover:text-fg sm:hidden">Agent run</Link>
             <span>
-            Independent tool for developers building on Composio. Not affiliated with any provider. Verify dates on each guide; pricing and review queues change.</span>
+            Independent tool. Not affiliated with Composio or any provider. Verify dates on each guide; pricing and review queues change.</span>
           </div>
         </footer>
       </body>
