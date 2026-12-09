@@ -46,6 +46,25 @@ export async function saveLatestRun(run: ShowcaseRun): Promise<void> {
   else mem.__showcase = parsed;
 }
 
+/** How well a run is sourced: steps backed by official docs, then official sources kept. */
+export function evidenceScore(g: OAuthGuide): [number, number] {
+  const steps = g.steps.filter((s) => (s.confidence === "official_docs" || s.confidence === "tested_live") && s.source_ids?.length).length;
+  return [steps, g.sources.filter((s) => s.type === "official").length];
+}
+
+/**
+ * Save a "Re-run live" result as the shared showcase only if it is at least as well sourced as
+ * what visitors see now (the last saved run, else the recording). Search results vary run to run,
+ * and one weak run shouldn't replace a good recording for everyone. Returns whether it was saved.
+ */
+export async function saveLatestRunIfNotWorse(run: ShowcaseRun): Promise<boolean> {
+  const [a1, a2] = evidenceScore(run.guide);
+  const [b1, b2] = evidenceScore(((await getLatestRun()) ?? getRecordedRun()).guide);
+  if (a1 < b1 || (a1 === b1 && a2 < b2)) return false;
+  await saveLatestRun(run);
+  return true;
+}
+
 /** Rebuild a trace from a guide's agent_run_log, for live guides saved before traces existed. */
 export function traceFromGuide(g: OAuthGuide): RunTrace {
   const entry = (stage: string, i = 0) => g.agent_run_log.filter((l) => l.stage === stage)[i];

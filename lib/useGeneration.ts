@@ -79,8 +79,10 @@ export function useGeneration() {
       }
       if (e.stage === "complete" && e.guide) {
         next.guide = e.guide;
-        const t = (e.data as { trace?: RunTrace } | undefined)?.trace;
-        if (t) next.trace = t;
+        const d = e.data as { trace?: RunTrace; saved?: boolean } | undefined;
+        if (d?.trace) next.trace = d.trace;
+        if (d?.saved === false)
+          next.notice = "This run is shown only to you: it cites fewer official sources than the run visitors see, so that one was kept.";
       }
       if (e.stage === "rate_limit" || e.stage === "error") next.error = e.message;
       return next;

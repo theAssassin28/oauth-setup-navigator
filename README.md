@@ -27,8 +27,8 @@ npm run dev
 | Variable | Required | Notes |
 |---|---|---|
 | `GEMINI_API_KEY` | For live generation | Server-side only. **Google Search grounding on Gemini 3+ models is not available on the free tier.** You get 5,000 grounded searches a month free on a paid key, then $14 per 1,000. |
-| `GEMINI_MODEL` | No | Stage 3 (JSON mode). Default `gemini-3.5-flash-lite`, the cheapest stable Flash-family model. `gemini-2.5-flash` was retired on Dec 1, 2026. |
-| `GEMINI_RESEARCH_MODEL` | No | Stage 1 (Search grounding). Default `gemini-2.5-flash-lite`, the only Flash model whose grounding works on a free key (v1beta API). Set it to a 3.x model on a paid key. |
+| `GEMINI_MODEL` | No | Stage 3 (JSON mode). Default `gemini-3.5-flash-lite`, the cheapest stable Flash-family model. |
+| `GEMINI_RESEARCH_MODEL` | No | Stage 1 (Search grounding). Default `gemini-2.5-flash-lite` (free Search grounding on the v1beta API). When its daily quota is spent, research tries `gemini-2.5-flash`, then `gemini-flash-latest`, and if all are refused the UI says the daily quota is used up. Set it to a 3.x model on a paid key. |
 
 **Free-tier limits (checked 2026-12-08):** 20 requests per model per day. One live guide uses 1 to 3 research calls (it retries with a narrower search prompt when the answer isn't grounded) and 1 to 2 structure calls, so a free key gives roughly 6 to 10 live guides a day. Transient 429/503 errors are retried with backoff, and when the daily quota runs out the UI says so and shows the reset time.
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | For deploy | Without them the app falls back to an in-memory store and rate limiter, and logs a warning. That works locally, but share links won't survive restarts or work across instances. |
@@ -55,7 +55,7 @@ Vercel Hobby (free): import the repo, set the env vars below as **Environment Va
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | From a free Upstash Redis database (REST API section). Mark the token **Sensitive**. |
 | `GEMINI_MODEL`, `GEMINI_RESEARCH_MODEL` | Optional. Leave unset for the defaults. |
 
-**Function region:** `vercel.json` pins functions to `bom1` (Mumbai). On 2026-12-08, runs from the default US region got Google searches back with zero grounding links (5 queries, 0 chunks), while the same model returned 13–20 links locally. Mumbai is an experiment to rule out location; revert the file if it doesn't help.
+**Function region:** `vercel.json` pins functions to `bom1` (Mumbai), close to the Upstash database (ap-south-1). It was first added to rule out location when production searches returned no sources; that turned out to be the prompt (see Limitations), not the region.
 
 **Keeping the key server-side:** the key is only read in `lib/gemini.ts`, which only server code imports (the API route and scripts). `.env*` is gitignored except `.env.example`, which has empty values. `npm run build` runs `scripts/check-secrets.mjs` after `next build`, and the build fails if a Google API key pattern or the actual key or token value appears anywhere in `.next/static`.
 
@@ -78,7 +78,7 @@ Only one guide is built live by the agent: **Gmail** (`/live/gmail`). It's the m
 
 - `runPipeline({ onTrace })` captures what each stage saw: search queries, grounding counts, a brief excerpt, probed domains and discovery URL, the Composio toolkit lookup, sources offered vs. kept, and every link check. Types: `RunTrace` / `ShowcaseRun` in `lib/types.ts`.
 - `data/showcase/gmail.json` is the committed recording, so the page works with no key and no quota. `npx tsx scripts/record-showcase.ts` records a fresh run; `--from-audit` rebuilds it from `data/audit-live/gmail.json` with no Gemini calls (the current file was rebuilt this way, so search query text isn't included).
-- **Re-run live** posts `{ query: "Gmail", force: true, showcase: true }` to `/api/generate`. That skips the curated cache for Gmail only, streams the four stages, and saves the result as the latest showcase run (`showcase:gmail` in Upstash, or in memory). It doesn't overwrite the curated guide. If the run fails (for example the daily quota), the page says so and keeps showing the recording.
+- **Re-run live** posts `{ query: "Gmail", force: true, showcase: true }` to `/api/generate`. That skips the curated cache for Gmail only, streams the four stages, and saves the result as the latest showcase run (`showcase:gmail` in Upstash, or in memory) only if it is at least as well sourced as the run visitors see now (`saveLatestRunIfNotWorse`: official-docs steps with a citation, then official sources). Search results vary between runs, so a weaker run is shown only to the person who started it, with a note. It never overwrites the curated guide. If the run fails (for example the daily quota), the page says so and keeps showing the recording.
 - The page ends with the audit's comparison against the hand-verified Gmail guide (2 of 7 fields match), which is the case for curating the other four.
 
 **Sample walkthrough** (`/walkthrough`, the button at the top right of every page): seven steps through one guide being built (search, research, probe, structure, verify, the answer, the audit), using the recorded Gmail run as fixed sample data. It makes no AI calls. Use Back/Next or the arrow keys.
@@ -127,7 +127,9 @@ Agreement = (match + 0.5 × partial) / all fields, where `live_unverified` count
 - No logged-in automation. Post-login UI steps rely on official docs and manual field notes.
 - Pricing and review queues change often. Every guide shows its verification date, and live guides are cached for 7 days.
 - Search grounding costs money on Gemini 3+. The free key uses `gemini-2.5-flash-lite` for research, which is capped at 20 requests per model per day. A 15-per-hour-per-IP limit and 7-day caching bound usage.
-- Flash-Lite sometimes runs searches but returns no grounding data. Stage 1 then tries twice more (insisting on search, then a narrow search-only prompt). If all three come back ungrounded, provider claims are `unverified`; the provider's discovery document, when found, is still pinned as an official source.
+- Prompt wording decides whether search returns sources. With the research rules sent as a `systemInstruction`, or with a rule asking Gemini to tag each fact `[OFFICIAL]`/`[COMMUNITY]` itself, `gemini-2.5-flash-lite` ran its searches but returned 0 grounding chunks (checked 2026-12-09; the same prompt without them grounded 12–20). The rules are now short and in the prompt, and evidence labels come from source types instead.
+- Each sentence of the brief carries the ids of the search results that back it (`citeBrief`, from Gemini's grounding supports), so Stage 3 cites real sources rather than guessing which source a fact came from.
+- If an answer still comes back ungrounded, Stage 1 tries twice more (insisting on search, then a narrow search-only prompt). If all three are ungrounded, provider claims are `unverified`; the provider's discovery document, when found, is still pinned as an official source.
 - Evidence rule (`evidenceFor` in `lib/structure.ts`, tested in `tests/`): Composio's toolkit page only supports claims about Composio, `official_docs` needs an official or relevant Composio source, and community-only support is capped at `community`.
 - Live guides are only as good as what search surfaces. The audit measures this, but on only five apps.
 - The audit's text comparisons use token and regex rules. They're transparent but blunt, so read the per-row method and add notes.

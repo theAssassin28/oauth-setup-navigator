@@ -141,6 +141,11 @@ export function ShowcaseRunner({ recorded, latest }: { recorded: ShowcaseRun; la
               {state.error} Showing the {source === "recorded" ? "recorded" : "last saved"} run instead.
             </p>
           ) : null}
+          {fresh && state.notice ? (
+            <p role="status" className="mt-4 max-w-[65ch] border-l-2 border-warn pl-3 text-sm text-muted">
+              {state.notice}
+            </p>
+          ) : null}
         </div>
       </section>
 

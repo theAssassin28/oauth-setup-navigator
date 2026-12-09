@@ -5,7 +5,7 @@ import { checkRateLimit, clientIp, LIVE_LIMIT } from "@/lib/rateLimit";
 import { hasGeminiKey } from "@/lib/gemini";
 import { resolveQuery, runPipeline, PipelineError } from "@/lib/pipeline";
 import type { PipelineEvent, RunTrace } from "@/lib/types";
-import { SHOWCASE_SLUG, saveLatestRun } from "@/lib/showcase";
+import { SHOWCASE_SLUG, saveLatestRunIfNotWorse } from "@/lib/showcase";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -76,15 +76,16 @@ export async function POST(req: NextRequest) {
       };
       try {
         let trace: RunTrace | null = null;
+        let saved = true;
         const guide = await runPipeline({ query: name, emit: send, onTrace: (t) => (trace = t) });
         try {
-          if (showcase && trace) await saveLatestRun({ guide, trace });
+          if (showcase && trace) saved = await saveLatestRunIfNotWorse({ guide, trace });
           else await saveGuide(guide);
         } catch (e) {
           console.error("[generate] save failed", e instanceof Error ? e.message : e);
           send({ stage: "verify", status: "progress", message: "Guide generated but couldn't be saved. The share link may not work." });
         }
-        send({ stage: "complete", status: "done", message: "Guide ready", guide, ...(showcase ? { data: { trace } } : {}) });
+        send({ stage: "complete", status: "done", message: "Guide ready", guide, ...(showcase ? { data: { trace, saved } } : {}) });
       } catch (e) {
         if (!(e instanceof PipelineError)) {
           console.error("[generate] pipeline crashed", e instanceof Error ? e.message : e);
