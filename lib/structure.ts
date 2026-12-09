@@ -112,7 +112,7 @@ const SYSTEM = `You convert a research brief into a developer guide for register
 Rules:
 - Use ONLY facts in the RESEARCH BRIEF, SOURCES, and PROBE blocks. Never invent URLs, wait times, caps, prices, or scope names.
 - PROBE and COMPOSIO TOOLKIT blocks marked "VERIFIED LIVE" are ground truth and override the brief.
-- confidence: "official_docs" for facts tagged [OFFICIAL] or [COMPOSIO]; "community" for [COMMUNITY]; "unverified" for [UNVERIFIED] or anything uncertain.
+- confidence follows the type of the SOURCES you cite: "official_docs" for official or composio sources, "community" for community sources, "unverified" for anything uncertain or uncited.
 - source_ids must be ids from SOURCES (e.g. "s1"). Use [] if no source supports the claim, and then confidence must be "unverified".
 - A Composio source only supports claims about Composio. Don't cite it for the provider's portal, review times, prices or caps.
 - Anything taken from an "UNGROUNDED NOTES" section of the brief is "unverified" with [] source_ids.

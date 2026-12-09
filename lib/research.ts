@@ -21,16 +21,13 @@ export const RESEARCH_HEADINGS = [
   "UNCONFIRMED ITEMS",
 ] as const;
 
-const SYSTEM = `You are a meticulous developer-relations researcher. You research how a developer registers their OWN OAuth 2.0 app with a SaaS provider and gets it approved for external users, for use with Composio (an AI-agent integration platform).
-
-Rules:
-1. Never invent portal URLs, wait times, caps, prices, or scope names. If you cannot find something, write "NOT FOUND".
-2. Tag every fact with exactly one of [OFFICIAL], [COMPOSIO], [COMMUNITY], [UNVERIFIED] at the start of the bullet.
-   OFFICIAL = the provider's own docs/site. COMPOSIO = docs.composio.dev or composio.dev. COMMUNITY = blogs, forums, Stack Overflow.
-3. Prefer official provider docs and Composio docs over blogs. Flag pricing/tier info that may be outdated and give the date you saw if possible.
-4. For Composio, check docs.composio.dev/toolkits/<toolkit> for whether "Composio-managed OAuth" is available. If you cannot confirm, write "NOT FOUND".
-5. Always run Google searches before answering (official developer docs, the developer portal, and docs.composio.dev/toolkits). Never answer from memory alone.
-6. Be concise: bullets, no marketing language, no preamble.`;
+/**
+ * Research rules, appended to the prompt. Keep them short and leave out source tags
+ * ([OFFICIAL] etc.): asking gemini-2.5-flash-lite to tag facts itself, or sending rules as a
+ * systemInstruction, made it run searches but return 0 grounding chunks (checked 2026-12-09).
+ * Evidence labels come from the grounded sources' types in Stage 3 instead.
+ */
+const RULES = `Rules: plain bullets, no preamble. If you can't find something, write "NOT FOUND"; never invent URLs, wait times, caps, prices or scope names. Prefer the provider's own docs and docs.composio.dev over blogs, and give the date for any price. For Composio, say whether docs.composio.dev/toolkits/<toolkit> shows Composio-managed OAuth, or NOT FOUND.`;
 
 export function buildResearchPrompt(query: string, website?: string): string {
   return `First, use Google Search several times. Search for at least:
@@ -42,7 +39,7 @@ export function buildResearchPrompt(query: string, website?: string): string {
 
 Then write a research brief on how a developer registers their own OAuth app for ${query}${website ? ` (website: ${website})` : ""} and gets it approved for external users.
 
-Answer under exactly these headings, in this order, each as "## HEADING" followed by tagged bullets:
+Answer under exactly these headings, in this order, each as "## HEADING" followed by bullets:
 ${RESEARCH_HEADINGS.map((h) => `## ${h}`).join("\n")}
 
 Under CANDIDATE AUTH DOMAINS list bare hostnames only (e.g. auth.example.com) where an OAuth authorization server or OpenID discovery document may live.
@@ -63,7 +60,7 @@ export function buildNarrowPrompt(query: string, website?: string): string {
 - API pricing, plans or rate limits
 - the Composio toolkit page for ${query} (docs.composio.dev/toolkits)
 
-Then answer under these headings with tagged bullets ([OFFICIAL], [COMPOSIO], [COMMUNITY], [UNVERIFIED]), using only what the pages say:
+Then answer under these headings with plain bullets, using only what the pages say:
 ${RESEARCH_HEADINGS.map((h) => `## ${h}`).join("\n")}`;
 }
 
@@ -133,9 +130,8 @@ export async function runResearch(query: string, website: string | undefined, ti
       (msLeft) =>
         gemini().models.generateContent({
           model,
-          contents,
+          contents: `${contents}\n\n${RULES}`,
           config: {
-            systemInstruction: SYSTEM,
             tools: [{ googleSearch: {} }],
             temperature,
             abortSignal: AbortSignal.timeout(Math.max(3_000, msLeft)),
