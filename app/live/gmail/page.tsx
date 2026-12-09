@@ -6,7 +6,7 @@ import { getLatestRun, getRecordedRun, SHOWCASE_SLUG } from "@/lib/showcase";
 import { ShowcaseRunner } from "@/components/ShowcaseRunner";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Gmail: live agent run", description: "The one guide built live by the research agent, with every stage shown." };
+export const metadata: Metadata = { title: "Gmail: agent run vs hand-verified", description: "A recorded run of the research agent for Gmail, every stage shown, scored against the hand-verified guide." };
 
 export default async function ShowcasePage() {
   const recorded = getRecordedRun();
@@ -25,7 +25,7 @@ export default async function ShowcasePage() {
           <p className="mt-2 max-w-[65ch] text-sm text-muted">
             Compared field by field with the{" "}
             <Link href={`/guide/${SHOWCASE_SLUG}`} className="text-fg underline underline-offset-4">hand-verified Gmail guide</Link>: {agree} of {row.fields.length} fields
-            match. These gaps are why the other four guides are curated.
+            match. These gaps are why the five guides on the home page are hand-verified.
           </p>
           <ul className="mt-6 border-t border-border">
             {misses.map((f) => (

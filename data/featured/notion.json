@@ -1,0 +1,277 @@
+{
+  "slug": "notion",
+  "app_name": "Notion",
+  "website": "https://www.notion.so/",
+  "generated_by": "live_agent",
+  "generated_at": "2026-12-09T09:36:57.735Z",
+  "last_verified_at": "2026-12-09",
+  "model": "gemini-3.5-flash-lite",
+  "next_action": "Navigate to the Notion integrations page to create a new public integration for your Composio application setup.",
+  "composio_context": {
+    "managed_auth_available": true,
+    "triage_recommendation": "Use Composio-managed OAuth for quick setup, or register a custom Notion integration if you need a custom brand name and logo on the consent screen.",
+    "migration_warning": "Tokens are bound to the OAuth client ID. If you start on Composio-managed auth and later switch to your own auth config, existing connected accounts can't be migrated: every user must reconnect, and each reconnected user's triggers must be recreated. Managed accounts keep working on the old auth config until you disable it.",
+    "redirect_uri_note": "In the provider's OAuth app settings, register the exact Redirect URI shown in your Composio Auth Config form. Composio's auth-config docs give https://backend.composio.dev/api/v3/toolkits/auth/callback; older toolkit pages show https://backend.composio.dev/api/v1/auth-apps/add (still supported). Copy it from the form rather than typing it."
+  },
+  "summary_metrics": {
+    "difficulty": "Medium",
+    "difficulty_reason": "Requires creating a public integration, setting up OAuth domain and redirect URIs, configuring specific capabilities instead of standard scopes, and optional marketplace review.",
+    "setup_effort": {
+      "value": "15-30 minutes",
+      "confidence": "unverified"
+    },
+    "approval_wait": {
+      "value": "5-10 business days for Marketplace listings",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s3"
+      ]
+    },
+    "cost_or_tier_gate": {
+      "value": "Free plan available; higher rate limits and advanced features tied to Plus ($10/mo), Business ($20/mo), and Enterprise paid plans.",
+      "confidence": "community",
+      "source_ids": [
+        "s8"
+      ]
+    }
+  },
+  "agent_vs_human": {
+    "agent_can_prepare": [
+      "Draft the integration name and description",
+      "Determine required Notion capabilities/content access",
+      "Gather redirect URIs for Composio"
+    ],
+    "human_required": [
+      "Log into the Notion developer portal",
+      "Create and save the public integration",
+      "Copy Client ID and Client Secret into Composio",
+      "Explicitly share Notion pages or databases with the integration"
+    ]
+  },
+  "steps": [
+    {
+      "step_number": 1,
+      "title": "Open Notion Integrations Page",
+      "actor": "human",
+      "instructions": "Go to your Notion integrations page. (Note: the portal link https://www.notion.so/my/integrations failed an automated check on 2026-12-09: HTTP 404. Find the page from the provider's developer docs.)",
+      "confidence": "community",
+      "source_ids": [
+        "s5",
+        "s6"
+      ]
+    },
+    {
+      "step_number": 2,
+      "title": "Create a New Integration",
+      "actor": "human",
+      "instructions": "Click \"+ New integration\", name it, choose the associated workspace, and optionally add a logo.",
+      "gotcha": "Ensure you select \"Public\" as the integration type if you want to make your app available to any workspace rather than an internal tool.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s2",
+        "s5",
+        "s6"
+      ]
+    },
+    {
+      "step_number": 3,
+      "title": "Configure Redirect URIs",
+      "actor": "human",
+      "instructions": "Under \"OAuth Domain & URIs\", add your redirect URIs, such as the Composio callback URL.",
+      "gotcha": "The redirect URI must exactly match what is configured in your Composio authentication configuration.",
+      "confidence": "community",
+      "source_ids": [
+        "s5",
+        "s1",
+        "s7"
+      ]
+    },
+    {
+      "step_number": 4,
+      "title": "Select Integration Capabilities",
+      "actor": "human",
+      "instructions": "Under \"Capabilities\", select the permissions your integration requires, as Notion uses capabilities instead of traditional OAuth scopes.",
+      "gotcha": "Not enabling the necessary capabilities will cause request failures.",
+      "confidence": "community",
+      "source_ids": [
+        "s5",
+        "s7"
+      ]
+    },
+    {
+      "step_number": 5,
+      "title": "Save and Copy Credentials",
+      "actor": "human",
+      "instructions": "Click \"Submit\" or \"Save\" to create your integration, then copy your OAuth Client ID and OAuth Client Secret from the integration's details page.",
+      "gotcha": "Keep your Client Secret secure and do not expose it in public repositories.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s5",
+        "s2"
+      ]
+    },
+    {
+      "step_number": 6,
+      "title": "Provide Redirect URI to Composio",
+      "actor": "human",
+      "instructions": "Copy the Redirect URI from the Composio Auth Config form into the Notion app configuration if not already matched.",
+      "confidence": "official_docs",
+      "source_ids": [
+        "s1"
+      ]
+    }
+  ],
+  "blockers_and_workarounds": [
+    {
+      "blocker": "Rate Limits exceeded",
+      "severity": "medium",
+      "workaround": "Respect per-connection and per-workspace limits (180 req/min on Free/Plus/Business, 600 req/min on Business/Enterprise). Handle HTTP 429 responses using the Retry-After header.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Incorrect Redirect URIs",
+      "severity": "high",
+      "workaround": "Verify that the redirect URI configured in Notion matches the exact URL expected by Composio.",
+      "confidence": "official_docs"
+    },
+    {
+      "blocker": "Inability to access specific pages or databases",
+      "severity": "medium",
+      "workaround": "Integrations must be explicitly shared with specific pages or databases within Notion to gain access.",
+      "confidence": "community"
+    }
+  ],
+  "verification_log": {
+    "tested_live": [
+      "No .well-known OAuth/OpenID discovery document on 6 probed domain(s)",
+      "Composio toolkit page https://docs.composio.dev/toolkits/notion fetched live: managed OAuth available",
+      "URL check 2026-12-09: 9 unique links: 8 public, 0 login wall, 0 bot-protected, 1 broken; removed 1 broken portal link(s) from steps"
+    ],
+    "sourced_from_docs": [
+      "Composio provides its own OAuth app for the notion toolkit, allowing users to sign in without custom developer credentials. (s1)",
+      "Notion uses capabilities instead of traditional OAuth scopes to control access. (s1)",
+      "Submissions for marketplace listings have a review timeline of 5-10 business days. (s3)",
+      "The API rate limit is approximately 3 requests per second per integration, returning HTTP 429 with Retry-After when exceeded. (s4)"
+    ],
+    "could_not_verify": [
+      "Specific exact endpoints for Notion's OAuth authorization and token endpoints are not detailed in the standard sources.",
+      "Specific caps on the number of tenants or workspaces an integration can connect to are not explicitly stated.",
+      "Exact app review timelines for internal app approvals beyond marketplace listings are not detailed."
+    ]
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Composio: Notion toolkit",
+      "url": "https://docs.composio.dev/toolkits/notion",
+      "type": "composio",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s2",
+      "label": "notion.com",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s3",
+      "label": "notion.com",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s4",
+      "label": "notion.com",
+      "url": "https://developers.notion.com/reference/request-limits",
+      "type": "official",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s5",
+      "label": "apideck.com",
+      "url": "https://developers.apideck.com/apis/issue-tracking/notion/configuration",
+      "type": "community",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s6",
+      "label": "nango.dev",
+      "url": "https://nango.dev/docs/api-integrations/notion/how-to-register-your-own-notion-api-oauth-app",
+      "type": "community",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s7",
+      "label": "github.com",
+      "url": "https://github.com/sagemcp/sagemcp/blob/main/docs/connectors/notion.md",
+      "type": "community",
+      "status": "reachable_public",
+      "http_status": 200
+    },
+    {
+      "id": "s8",
+      "label": "superdupr.com",
+      "url": "https://superdupr.com/blog/notion-pricing",
+      "type": "community",
+      "status": "reachable_public",
+      "http_status": 200
+    }
+  ],
+  "live_probe_data": {
+    "domains_tried": [
+      "notion.so",
+      "auth.notion.so",
+      "accounts.notion.so",
+      "login.notion.so",
+      "www.notion.so",
+      "developers.notion.com"
+    ],
+    "well_known_found": false
+  },
+  "agent_run_log": [
+    {
+      "stage": "research",
+      "action": "Grounded search with gemini-2.5-flash-lite (5 queries, 1 attempt)",
+      "result": "16 sources resolved from 16 grounding chunks; 0 unresolvable redirects dropped",
+      "ms": 7332
+    },
+    {
+      "stage": "probe",
+      "action": "GET /.well-known/{openid-configuration,oauth-authorization-server} on 6 domains",
+      "result": "No discovery document (normal for many SaaS APIs)",
+      "ms": 1438
+    },
+    {
+      "stage": "probe",
+      "action": "GET docs.composio.dev/toolkits/{notion}.md",
+      "result": "notion: managed OAuth available",
+      "ms": 649
+    },
+    {
+      "stage": "structure",
+      "action": "JSON-mode structuring with gemini-3.5-flash-lite",
+      "result": "Valid on first attempt",
+      "ms": 4369
+    },
+    {
+      "stage": "verify",
+      "action": "HTTP reachability + soft-404 check",
+      "result": "URL check 2026-12-09: 9 unique links: 8 public, 0 login wall, 0 bot-protected, 1 broken; removed 1 broken portal link(s) from steps",
+      "ms": 1220
+    },
+    {
+      "stage": "total",
+      "action": "End-to-end",
+      "result": "notion",
+      "ms": 14363
+    }
+  ]
+}

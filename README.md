@@ -1,7 +1,7 @@
 # OAuth Setup Navigator
 
 Evidence-backed guides for registering your own provider OAuth app and getting it approved, for AI agent builders on Composio.
-Five hand-verified guides cover five different failure modes, and a live 4-stage research agent handles any other app. Its accuracy is measured against those five on `/audit`.
+Five hand-verified guides cover five different failure modes, and a live 4-stage research agent handles any other app in about 20–50 seconds. Its accuracy is measured against those five on `/audit`.
 
 **Live URL:** https://composio-oauth-setup-navigator.vercel.app (Vercel Hobby + Upstash free). Start with the [sample walkthrough](https://composio-oauth-setup-navigator.vercel.app/walkthrough).
 
@@ -11,7 +11,8 @@ Five hand-verified guides cover five different failure modes, and a live 4-stage
 3. **Scorecard and steps:** every metric and step carries a confidence badge and links to its source (`s1`, `s2` and so on).
 4. **How this was verified** (bottom drawer): live HTTP status of every source, plus what couldn't be verified.
 5. **X guide:** the Gated case (pay-per-usage credits, no managed fallback). **Slack:** a copyable app manifest.
-6. Back home, type **Calendly** and press *Generate live guide*. Watch Research → Probe → Structure → Verify. Calendly publishes an OpenID discovery document, so the probe returns its real endpoints and S256 PKCE support as **Tested live**.
+6. Back home, open the featured **Notion** card: a guide the agent built on the live site, with 6 of 6 steps citing their sources. Then type an app that isn't in the grid and press *Generate live guide*. Watch Research → Probe → Structure → Verify (20–50 s). Apps that publish an OpenID discovery document (Calendly, Linear) get their real endpoints and PKCE support as **Tested live**.
+   If the shared free Gemini quota is spent, a form appears to run that one generation with your own free key (see *Your own Gemini key* below).
 7. **/audit:** field-by-field agreement between the live agent and the curated guides.
 
 ---
@@ -57,6 +58,8 @@ Vercel Hobby (free): import the repo, set the env vars below as **Environment Va
 
 **Function region:** `vercel.json` pins functions to `bom1` (Mumbai), close to the Upstash database (ap-south-1). It was first added to rule out location when production searches returned no sources; that turned out to be the prompt (see Limitations), not the region.
 
+**Your own Gemini key (fallback):** if the shared free quota is spent (or the server has no key), the generator shows a password field. The key is sent once, in an `x-gemini-key` header, for that request only. The server checks its shape, runs that one pipeline with it through an `AsyncLocalStorage` context (`withGeminiKey` in `lib/gemini.ts`), and never stores, caches, logs or returns it; the page keeps it only in component state. The 15-runs-per-hour IP limit still applies. Reviewers can also clone the repo and set their own `GEMINI_API_KEY`.
+
 **Keeping the key server-side:** the key is only read in `lib/gemini.ts`, which only server code imports (the API route and scripts). `.env*` is gitignored except `.env.example`, which has empty values. `npm run build` runs `scripts/check-secrets.mjs` after `next build`, and the build fails if a Google API key pattern or the actual key or token value appears anywhere in `.next/static`.
 
 ---
@@ -72,9 +75,12 @@ Vercel Hobby (free): import the repo, set the env vars below as **Environment Va
 
 ---
 
-## Live AI showcase: Gmail
+## Featured live guide (Notion) and the Gmail agent run
 
-Only one guide is built live by the agent: **Gmail** (`/live/gmail`). It's the most-used toolkit and the hardest setup (restricted scopes, CASA). GitHub, Slack, Xero and X are hand-verified guides with fixed data and make no AI calls.
+The five curated guides (GitHub, Slack, Gmail, Xero, X) are hand-verified, fixed data and make no AI calls. Two pages show the agent:
+
+- **Notion** (home page, featured): a guide the agent built on the live site on 2026-12-09, after the search fix: 16 sources found, 8 kept, 3 from developers.notion.com, and 6 of 6 steps cited. It's pinned in `data/featured/notion.json` so the card survives the 7-day live cache; a newer live Notion guide replaces it when one exists.
+- **Gmail agent run** (`/live/gmail`, "Agent run" in the header): Gmail also has a hand-verified guide, so this is where the agent is checked against ground truth, with every stage of a recorded run shown. It's the most-used toolkit and the hardest setup (restricted scopes, CASA).
 
 - `runPipeline({ onTrace })` captures what each stage saw: search queries, grounding counts, a brief excerpt, probed domains and discovery URL, the Composio toolkit lookup, sources offered vs. kept, and every link check. Types: `RunTrace` / `ShowcaseRun` in `lib/types.ts`.
 - `data/showcase/gmail.json` is the committed recording, so the page works with no key and no quota. `npx tsx scripts/record-showcase.ts` records a fresh run; `--from-audit` rebuilds it from `data/audit-live/gmail.json` with no Gemini calls (the current file was rebuilt this way, so search query text isn't included).

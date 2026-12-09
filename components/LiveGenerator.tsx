@@ -4,10 +4,11 @@ import { createContext, useContext, useId, useMemo, useRef, useState } from "rea
 import { useRouter } from "next/navigation";
 import { ArrowRight, Search, ShieldCheck } from "lucide-react";
 import type { AppCatalogEntry } from "@/lib/types";
-import { useGeneration } from "@/lib/useGeneration";
+import { canRetryWithOwnKey, useGeneration } from "@/lib/useGeneration";
 import { ProgressTracker } from "./ProgressTracker";
+import { OwnKeyRetry } from "./OwnKeyRetry";
 
-type Ctx = ReturnType<typeof useGeneration> & { generate: (query: string) => void };
+type Ctx = ReturnType<typeof useGeneration> & { generate: (query: string, ownKey?: string) => void };
 const GeneratorContext = createContext<Ctx | null>(null);
 
 export function useGenerator(): Ctx {
@@ -23,10 +24,10 @@ export function GeneratorProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Ctx>(
     () => ({
       ...gen,
-      generate: (query: string) => {
+      generate: (query: string, ownKey?: string) => {
         if (gen.state.running) return;
         window.scrollTo({ top: 0, behavior: "smooth" });
-        gen.start(query).then((guide) => {
+        gen.start(query, false, false, ownKey).then((guide) => {
           if (guide) router.push(`/guide/${guide.slug}`);
         });
       },
@@ -152,6 +153,9 @@ export function LiveGenerator({ apps }: { apps: AppCatalogEntry[] }) {
         </button>
       </form>
       {state.running || state.error ? <ProgressTracker state={state} /> : null}
+      {!state.running && state.query && canRetryWithOwnKey(state.error) ? (
+        <OwnKeyRetry onRetry={(key) => generate(state.query!, key)} />
+      ) : null}
     </div>
   );
 }

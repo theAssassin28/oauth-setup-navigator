@@ -1,16 +1,15 @@
 import apps from "@/data/apps.json";
-import { getCuratedGuides, getRecentLiveGuides } from "@/lib/guideStore";
+import { FEATURED_SLUG, getCuratedGuides, getGuide, getRecentLiveGuides } from "@/lib/guideStore";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { AppCatalogEntry, OAuthGuide } from "@/lib/types";
-import { SHOWCASE_SLUG, getLatestRun, getRecordedRun } from "@/lib/showcase";
 import { GeneratorProvider, LiveGenerator } from "@/components/LiveGenerator";
 import { GuideGrid, type GuideCardData } from "@/components/GuideGrid";
 import { AppDirectory } from "@/components/AppDirectory";
 
 export const dynamic = "force-dynamic";
 
-function toCard(g: OAuthGuide): GuideCardData {
+function toCard(g: OAuthGuide, featured = false): GuideCardData {
   return {
     slug: g.slug,
     app_name: g.app_name,
@@ -21,18 +20,18 @@ function toCard(g: OAuthGuide): GuideCardData {
     managed: g.composio_context.managed_auth_available,
     approval_wait: g.summary_metrics.approval_wait.value,
     next_action: g.next_action,
-    showcase: g.slug === SHOWCASE_SLUG,
+    featured,
   };
 }
 
 export default async function Home() {
   const curated = getCuratedGuides();
-  const recent = await getRecentLiveGuides(9);
-  // The showcase card shows the agent's own output, not the curated guide for the same app.
-  const showcaseGuide = ((await getLatestRun()) ?? getRecordedRun()).guide;
-  const cards = [showcaseGuide, ...curated.filter((g) => g.slug !== SHOWCASE_SLUG), ...recent.filter((g) => g.slug !== SHOWCASE_SLUG)].map(toCard);
+  const recent = (await getRecentLiveGuides(9)).filter((g) => g.slug !== FEATURED_SLUG);
+  const featured = (await getGuide(FEATURED_SLUG))!;
+  const cards = [toCard(featured, true), ...curated.map((g) => toCard(g)), ...recent.map((g) => toCard(g))];
   const catalog = apps as AppCatalogEntry[];
-  const t = getRecordedRun().trace;
+  const cited = featured.steps.filter((s) => s.source_ids?.length).length;
+  const official = featured.sources.filter((s) => s.type === "official").length;
 
   return (
     <GeneratorProvider>
@@ -51,27 +50,32 @@ export default async function Home() {
       </section>
 
       <section className="border-b border-border" aria-labelledby="live">
-        <Link href={`/live/${SHOWCASE_SLUG}`} className="group mx-auto grid max-w-5xl gap-6 px-4 py-10 sm:grid-cols-[1fr_auto] sm:items-end sm:px-6">
+        <div className="mx-auto grid max-w-5xl gap-6 px-4 py-10 sm:grid-cols-[1fr_auto] sm:items-end sm:px-6">
           <div>
             <p className="eyebrow">
               <span className="mr-2 inline-block size-1.5 translate-y-[-1px] rounded-full bg-ok align-middle" aria-hidden />
-              Live AI · Gmail is built by the agent
+              Live AI · {featured.app_name}, built by the agent on {featured.generated_at.slice(0, 10)}
             </p>
-            <h2 id="live" className="section-head mt-3">Watch four stages run, then check every claim.</h2>
+            <h2 id="live" className="section-head mt-3">Every claim cites the page it came from.</h2>
             <p className="mt-3 max-w-[60ch] text-sm text-muted">
               Gemini researches with Google Search, plain HTTP probes the discovery endpoints, Gemini structures the result, and every link is checked.
-              The other four guides are hand-verified and make no AI calls.
+              Type any app above to run the same pipeline. The five curated guides below are hand-verified and make no AI calls.
             </p>
           </div>
           <dl className="grid grid-cols-3 gap-6 sm:gap-10">
-            <div><dt className="eyebrow">Run</dt><dd className="stat mt-2">{(t.total_ms / 1000).toFixed(0)}s</dd></div>
-            <div><dt className="eyebrow">Sources</dt><dd className="stat mt-2">{t.research.sources_found}</dd></div>
-            <div><dt className="eyebrow">Links</dt><dd className="stat mt-2">{t.verify.checks.length}</dd></div>
+            <div><dt className="eyebrow">Sources</dt><dd className="stat mt-2">{featured.sources.length}</dd></div>
+            <div><dt className="eyebrow">Official</dt><dd className="stat mt-2">{official}</dd></div>
+            <div><dt className="eyebrow">Steps cited</dt><dd className="stat mt-2">{cited}/{featured.steps.length}</dd></div>
           </dl>
-          <span className="btn-primary w-fit sm:col-span-2">
-            Open the live run <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
-          </span>
-        </Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
+            <Link href={`/guide/${featured.slug}`} className="group btn-primary w-fit">
+              Open the {featured.app_name} guide <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
+            </Link>
+            <Link href="/live/gmail" className="text-sm text-muted underline underline-offset-4 hover:text-fg">
+              See every stage of a recorded agent run, scored against the hand-verified Gmail guide
+            </Link>
+          </div>
+        </div>
       </section>
 
       <div className="mx-auto max-w-5xl space-y-14 px-4 py-14 sm:px-6">
@@ -79,7 +83,7 @@ export default async function Home() {
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <h2 id="guides" className="section-head">Guides</h2>
             <p className="text-xs text-subtle">
-              1 live AI · {curated.length - 1} curated with fixed data{recent.length ? ` · ${recent.length} recent live` : ""}
+              {curated.length} curated with fixed data · 1 featured live{recent.length ? ` · ${recent.length} recent live` : ""}
             </p>
           </div>
           <GuideGrid guides={cards} />

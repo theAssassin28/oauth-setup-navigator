@@ -51,7 +51,7 @@ export function Walkthrough({ run, gaps, matched, total }: { run: ShowcaseRun; g
     {
       kind: "you",
       title: "Type the app you want your agent to connect to.",
-      body: "A developer building on Composio types an app name or website. Five apps have hand-verified guides that open instantly; anything else runs the live agent. This walkthrough uses Gmail, the one guide the agent builds live.",
+      body: "A developer building on Composio types an app name or website. Five apps have hand-verified guides that open instantly; anything else runs the live agent. This walkthrough replays a recorded agent run for Gmail, so you can compare it with Gmail's hand-verified guide.",
       screen: (
         <Screen caption="Home · search">
           <div className="flex flex-col gap-3 sm:flex-row">

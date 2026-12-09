@@ -90,7 +90,7 @@ export function useGeneration() {
   }, []);
 
   const start = useCallback(
-    async (query: string, force = false, showcase = false): Promise<OAuthGuide | null> => {
+    async (query: string, force = false, showcase = false, ownKey?: string): Promise<OAuthGuide | null> => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -101,7 +101,8 @@ export function useGeneration() {
       try {
         const res = await fetch("/api/generate", {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          // A visitor's own Gemini key goes in a header for this one request; it is never stored.
+          headers: { "content-type": "application/json", ...(ownKey ? { "x-gemini-key": ownKey } : {}) },
           body: JSON.stringify({ query, force, ...(showcase ? { showcase: true } : {}) }),
           signal: controller.signal,
         });
@@ -148,4 +149,9 @@ export function useGeneration() {
   }, []);
 
   return { state, start, reset };
+}
+
+/** Errors a visitor can get past with their own Gemini key (shared quota spent, overload, no server key). */
+export function canRetryWithOwnKey(error: string | null): boolean {
+  return !!error && /quota|rate limit|overloaded|isn't configured|rejected the API key/i.test(error);
 }

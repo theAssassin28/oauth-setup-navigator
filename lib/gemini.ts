@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { GoogleGenAI } from "@google/genai";
 
 /** Stage 3 (JSON mode, no tools): cheapest stable Flash-family model. */
@@ -27,11 +28,28 @@ export class MissingKeyError extends Error {
   }
 }
 
+/**
+ * A visitor's own key for one request (the "use your own key" fallback when the shared quota is
+ * spent). It lives only in this async context: never stored, cached, logged or sent to the client.
+ */
+const requestKey = new AsyncLocalStorage<string>();
+
+/** Loose shape check for a pasted Gemini API key (Google keys are ~39 URL-safe characters). */
+export function isPlausibleGeminiKey(k: string): boolean {
+  return /^[A-Za-z0-9_-]{30,64}$/.test(k);
+}
+
+export function withGeminiKey<T>(key: string | undefined, fn: () => Promise<T>): Promise<T> {
+  return key ? requestKey.run(key, fn) : fn();
+}
+
 export function hasGeminiKey(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY?.trim());
+  return Boolean(requestKey.getStore() || process.env.GEMINI_API_KEY?.trim());
 }
 
 export function gemini(): GoogleGenAI {
+  const own = requestKey.getStore();
+  if (own) return new GoogleGenAI({ apiKey: own, apiVersion: "v1beta" });
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) throw new MissingKeyError();
   // v1beta: the v1 endpoint rejects the googleSearch tool on 2.5 models.

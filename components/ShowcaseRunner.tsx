@@ -120,11 +120,11 @@ export function ShowcaseRunner({ recorded, latest }: { recorded: ShowcaseRun; la
     <div>
       <section className="border-b border-border">
         <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
-          <p className="eyebrow">Live AI · the only guide built by the agent</p>
+          <p className="eyebrow">Agent run · scored against the hand-verified guide</p>
           <h1 className="display mt-4 max-w-3xl">Watch the agent build Gmail’s guide.</h1>
           <p className="mt-4 max-w-[65ch] text-[17px] leading-relaxed text-muted">
-            The other four guides are hand-verified and fixed. This one runs the real pipeline: two Gemini calls and two plain HTTP stages, with every
-            input and output kept so you can check each claim.
+            Gmail also has a hand-verified guide, so this is where the agent is checked against ground truth. A recorded run of the real pipeline: two
+            Gemini calls and two plain HTTP stages, with every input and output kept so you can check each claim.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => start("Gmail", true, true)} disabled={state.running} className="btn-primary">

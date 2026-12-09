@@ -2,6 +2,7 @@ import { Redis } from "@upstash/redis";
 import { OAuthGuideSchema } from "./schema";
 import type { OAuthGuide } from "./types";
 import { curatedGuidesRaw } from "@/data/guides";
+import featuredNotion from "@/data/featured/notion.json";
 
 /**
  * Guide persistence.
@@ -38,6 +39,16 @@ export function getCuratedGuides(): OAuthGuide[] {
 export function isCurated(slug: string): boolean {
   return curated.has(slug);
 }
+
+// ---------- featured live guide ----------
+
+/**
+ * The home page's featured agent-built guide: a production run from 2026-12-09, after the search
+ * fix (16 sources found, 6 of 6 steps cited). Pinned in the repo so the card still works after the
+ * live cache expires; a newer live guide for the same slug is shown when one exists.
+ */
+export const FEATURED_SLUG = "notion";
+const featured: OAuthGuide = OAuthGuideSchema.parse(featuredNotion);
 
 // ---------- live backend ----------
 
@@ -115,7 +126,7 @@ export async function getGuide(slug: string): Promise<OAuthGuide | null> {
   const c = curated.get(slug);
   if (c) return c;
   const live = await getLiveGuide(slug);
-  return live;
+  return live ?? (slug === FEATURED_SLUG ? featured : null);
 }
 
 export async function getLiveGuide(slug: string): Promise<OAuthGuide | null> {

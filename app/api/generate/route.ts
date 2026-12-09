@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getGuide, isCurated, isFresh, saveGuide } from "@/lib/guideStore";
 import { checkRateLimit, clientIp, LIVE_LIMIT } from "@/lib/rateLimit";
-import { hasGeminiKey } from "@/lib/gemini";
+import { hasGeminiKey, isPlausibleGeminiKey, withGeminiKey } from "@/lib/gemini";
 import { resolveQuery, runPipeline, PipelineError } from "@/lib/pipeline";
 import type { PipelineEvent, RunTrace } from "@/lib/types";
 import { SHOWCASE_SLUG, saveLatestRunIfNotWorse } from "@/lib/showcase";
@@ -32,6 +32,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: msg }, { status: 400 });
   }
 
+  // Optional visitor key (header, never the body or URL) for when the shared free quota is spent.
+  const ownKey = req.headers.get("x-gemini-key")?.trim() || undefined;
+  if (ownKey && !isPlausibleGeminiKey(ownKey)) return Response.json({ error: "That doesn't look like a Gemini API key." }, { status: 400 });
+
   const { slug, name } = resolveQuery(body.query);
   if (!slug) return Response.json({ error: "Couldn't turn that into an app name" }, { status: 400 });
 
@@ -57,7 +61,7 @@ export async function POST(req: NextRequest) {
     ]);
   }
 
-  if (!hasGeminiKey()) {
+  if (!ownKey && !hasGeminiKey()) {
     return ndjson([
       { stage: "error", status: "error", message: "Live generation isn't configured on this deployment (GEMINI_API_KEY missing). Curated guides still work." },
     ]);
@@ -77,7 +81,7 @@ export async function POST(req: NextRequest) {
       try {
         let trace: RunTrace | null = null;
         let saved = true;
-        const guide = await runPipeline({ query: name, emit: send, onTrace: (t) => (trace = t) });
+        const guide = await withGeminiKey(ownKey, () => runPipeline({ query: name, emit: send, onTrace: (t) => (trace = t) }));
         try {
           if (showcase && trace) saved = await saveLatestRunIfNotWorse({ guide, trace });
           else await saveGuide(guide);

@@ -15,8 +15,8 @@ export interface GuideCardData {
   managed: boolean | "unknown";
   approval_wait: string;
   next_action: string;
-  /** The one guide shown as a live agent run. */
-  showcase?: boolean;
+  /** The featured guide built live by the agent. */
+  featured?: boolean;
 }
 
 const DIFFS: Array<Difficulty | "All"> = ["All", "Easy", "Medium", "Hard", "Gated"];
@@ -73,14 +73,14 @@ export function GuideGrid({ guides }: { guides: GuideCardData[] }) {
           {shown.map((g) => (
             <li key={g.slug} className="bg-bg">
               <Link
-                href={g.showcase ? `/live/${g.slug}` : `/guide/${g.slug}`}
+                href={`/guide/${g.slug}`}
                 className="group flex h-full flex-col p-5 transition-colors duration-150 hover:bg-surface"
               >
                 <p className="eyebrow flex items-center gap-2">
-                  {g.showcase ? (
+                  {g.featured ? (
                     <>
                       <span className="size-1.5 rounded-full bg-ok" aria-hidden />
-                      <span className="text-fg">Live AI</span> · agent-built
+                      <span className="text-fg">Live AI</span> · agent-built {g.date}
                     </>
                   ) : g.generated_by === "curated" ? (
                     <>Curated · fixed data</>

@@ -68,7 +68,7 @@ export function AppDirectory({ apps, existingSlugs }: { apps: AppCatalogEntry[];
         </div>
         <p className="mt-2 text-xs text-subtle">
           <ShieldCheck className="mr-1 inline size-3 text-ok" aria-hidden />curated ·{" "}
-          <Sparkles className="mx-1 inline size-3 text-accent" aria-hidden />cached live guide · others generate on click (about 15–20 s). We don&apos;t list difficulty or managed-auth status for apps we haven&apos;t researched.
+          <Sparkles className="mx-1 inline size-3 text-accent" aria-hidden />cached live guide · others generate on click (about 20–50 s). We don&apos;t list difficulty or managed-auth status for apps we haven&apos;t researched.
         </p>
       </div>
     </details>
