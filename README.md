@@ -100,7 +100,7 @@ Design: Godly "arion" (dark, flat, monochrome, square cards, pill controls, Inte
 4. **Deterministic where possible.** Composio's migration warning and redirect-URI note are fixed text taken from Composio's docs, not generated. Probe and verify stages are plain HTTP. Managed-auth status comes from fetching `docs.composio.dev/toolkits/<slug>.md` and reading its "Composio-managed OAuth available?" line. That page is pinned as a source and logged as `tested_live`, and it overrides whatever the model said. Sources no field cites are pruned and the remaining ids renumbered.
 5. **Curated guides are read-only ground truth.** The store never lets a live run overwrite a curated slug, so a forced audit can't corrupt the reference.
 6. **Collapsed telemetry.** Agent timings, probed domains and HTTP statuses live in one "How this was verified" drawer, so the page reads like documentation rather than an eval log.
-7. **Field notes from real setups.** No headless-browser screenshots of login walls. `field_notes` is reserved for real manual setup attempts ("docs say" vs. "reality").
+7. **Field notes from real setups.** No headless-browser screenshots of login walls. `field_notes` holds real manual setup attempts ("docs say" vs. "reality"). GitHub has six, from a setup done on 2026-12-09: an OAuth App registered on GitHub, a Composio auth config with our own credentials, and a test account connected (Active on the first try).
 8. **`cacheComponents` is off.** Next 16 enables it by default, but it forbids the `runtime = "nodejs"` export the API route needs. Pages that read Redis use `force-dynamic`.
 
 ## Evidence methodology
@@ -119,7 +119,7 @@ URL statuses: **Public** (2xx, not a soft 404), **Login wall** (a redirect that 
 Curated guides were researched on 2026-12-08 from official provider docs and Composio's toolkit pages. Each one lists its unconfirmed claims under **Could not verify**. Notable findings:
 - **Xero:** the "25 organisations for uncertified apps" cap, often cited in older blog posts and LLM answers, isn't in Xero's current docs. Xero now caps connections by plan: Starter is free with 5 connections, Core is A$35 for 50, and Plus is A$245 for 1,000 and requires certification. The guide uses the current plan caps.
 - **X:** pay-per-usage with credits is confirmed ("no subscriptions"). The docs don't state when it changed or that the free tier is closed. Composio removed its managed X credentials in February 2026.
-- **GitHub:** OAuth Apps registered from Jan 5, 2027 only support expiring user tokens.
+- **GitHub:** OAuth Apps registered from Jan 5, 2027 only support expiring user tokens. A real setup on 2026-12-09 found: expiring tokens are already ticked by default; only 2 fields are marked required (the callback is now a "Redirect URIs" list); Composio's form uses the v1 redirect URI and preselects 7 scopes; and the consent screen shows your own app name. See the field notes on `/guide/github`.
 
 ## Accuracy audit
 
