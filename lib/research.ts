@@ -176,33 +176,39 @@ export async function runResearch(query: string, website: string | undefined, ti
     }
   }
 
-  let brief = (res.text ?? "").trim();
+  const meta = res.candidates?.[0]?.groundingMetadata;
+  const rawChunks = meta?.groundingChunks ?? [];
+  const chunks = rawChunks.map((c) => c.web).filter((w): w is { uri?: string; title?: string } => !!w?.uri);
+
+  // Resolve each grounding chunk to a real URL, keeping the chunk index so citations can be mapped.
+  const resolved = await Promise.all(
+    rawChunks.map(async (c) => (c.web?.uri ? { url: await resolveGroundingUrl(c.web.uri), title: (c.web.title ?? "").trim() } : null)),
+  );
+
+  const seen = new Map<string, number>();
+  const sources: ResearchSource[] = [];
+  const chunkToSource: (number | undefined)[] = [];
+  let dropped = 0;
+  resolved.forEach((r, i) => {
+    if (!r) return;
+    if (!r.url) {
+      dropped++;
+      return;
+    }
+    const key = r.url.replace(/#.*$/, "").replace(/\/$/, "");
+    if (!seen.has(key)) {
+      seen.set(key, sources.length);
+      sources.push({ url: r.url, title: r.title || new URL(r.url).hostname });
+    }
+    chunkToSource[i] = seen.get(key)! + 1;
+  });
+
+  let brief = citeBrief((res.text ?? "").trim(), meta?.groundingSupports ?? [], chunkToSource);
   if (!brief) throw new Error("Research returned an empty brief.");
   // The narrow prompt's brief is short; keep the first (ungrounded) brief as clearly marked notes.
   const firstText = (first.text ?? "").trim();
   if (groundedAttempt === 3 && firstText) {
     brief += `\n\n## UNGROUNDED NOTES (model memory, not from search: label anything from here unverified)\n${firstText}`;
-  }
-
-  const meta = res.candidates?.[0]?.groundingMetadata;
-  const chunks = (meta?.groundingChunks ?? []).map((c) => c.web).filter((w): w is { uri?: string; title?: string } => !!w?.uri);
-
-  const resolved = await Promise.all(
-    chunks.map(async (w) => ({ url: await resolveGroundingUrl(w.uri!), title: (w.title ?? "").trim() })),
-  );
-
-  const seen = new Set<string>();
-  const sources: ResearchSource[] = [];
-  let dropped = 0;
-  for (const r of resolved) {
-    if (!r.url) {
-      dropped++;
-      continue;
-    }
-    const key = r.url.replace(/#.*$/, "").replace(/\/$/, "");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    sources.push({ url: r.url, title: r.title || new URL(r.url).hostname });
   }
 
   const cand = res.candidates?.[0];
@@ -227,6 +233,33 @@ export async function runResearch(query: string, website: string | undefined, ti
     model,
     ms: Date.now() - t0,
   };
+}
+
+/**
+ * Mark which search result backs each sentence: Gemini's groundingSupports map text segments to
+ * grounding chunks, and each chunk maps to a 1-based research source. Adds "[r2][r5]" after the
+ * segment, so Stage 3 can cite real sources instead of guessing.
+ */
+export function citeBrief(
+  text: string,
+  supports: { segment?: { text?: string }; groundingChunkIndices?: number[] }[],
+  chunkToSource: (number | undefined)[],
+): string {
+  const inserts: { at: number; mark: string }[] = [];
+  let from = 0;
+  for (const sup of supports) {
+    const seg = sup.segment?.text?.trim();
+    const ids = [...new Set((sup.groundingChunkIndices ?? []).map((i) => chunkToSource[i]).filter((n): n is number => !!n))];
+    if (!seg || !ids.length) continue;
+    let at = text.indexOf(seg, from);
+    if (at < 0) at = text.indexOf(seg);
+    if (at < 0) continue;
+    from = at + seg.length;
+    inserts.push({ at: at + seg.length, mark: ids.map((n) => ` [r${n}]`).join("") });
+  }
+  let out = text;
+  for (const { at, mark } of inserts.sort((a, b) => b.at - a.at)) out = out.slice(0, at) + mark + out.slice(at);
+  return out;
 }
 
 /** Pull the bullets under one "## HEADING" of the brief. */

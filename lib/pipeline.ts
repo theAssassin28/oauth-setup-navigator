@@ -154,11 +154,17 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000, o
   if (probe.data.well_known_found && probe.data.discovery_url)
     pinned.push({ url: probe.data.discovery_url, title: `${name} OAuth/OpenID discovery document (fetched live)`, type: "official" });
   const sources = classifySources(research.sources, slug, website, pinned);
+  // Research marks citations as [rN] (Nth research source); rewrite them to final ids, drop any cut.
+  const idByUrl = new Map(sources.map((s) => [s.url, s.id]));
+  const brief = research.brief.replace(/ ?\[r(\d+)\]/g, (_, n) => {
+    const id = idByUrl.get(research.sources[Number(n) - 1]?.url ?? "");
+    return id ? ` [${id}]` : "";
+  });
   let structured;
   try {
     const t = Math.max(8_000, left() - 6_000);
     structured = await runStructure(
-      { slug, query: name, website, brief: research.brief, sources, probe: probe.data, composio },
+      { slug, query: name, website, brief, sources, probe: probe.data, composio },
       { timeoutMs: Math.min(budgetMs > 60_000 ? 60_000 : 25_000, t), repairBudgetMs: Math.max(6_000, Math.min(15_000, left() - 15_000)) },
     );
   } catch (e) {
@@ -196,7 +202,7 @@ export async function runPipeline({ query, emit = () => {}, budgetMs = 55_000, o
       query_count: research.searchQueries.length,
       grounding_chunks: research.rawChunkCount,
       sources_found: research.sources.length,
-      brief_excerpt: research.brief.slice(0, 1500),
+      brief_excerpt: brief.slice(0, 1500),
     },
     probe: { ms: probe.ms, domains_tried: probe.data.domains_tried, discovery_url: probe.data.discovery_url, found: probe.data.well_known_found },
     composio: { ms: composio.ms, found: composio.found, toolkit_slug: composio.toolkit_slug, managed: composio.managed, page_url: composio.page_url },

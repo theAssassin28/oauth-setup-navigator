@@ -49,3 +49,19 @@ test("uncited official claims need a researched official page, not just the disc
   assert.equal(uncitedConfidence("official_docs", "Production access needs a security review", mixed), "official_docs");
   assert.equal(uncitedConfidence("community", "anything", discoveryOnly), "community");
 });
+
+import { citeBrief } from "../lib/research";
+
+test("citeBrief puts source markers after each supported segment", () => {
+  const text = "## PORTAL\n- Go to notion.so/my-integrations.\n- Scopes are capabilities.";
+  const out = citeBrief(
+    text,
+    [
+      { segment: { text: "Go to notion.so/my-integrations." }, groundingChunkIndices: [0, 2] },
+      { segment: { text: "Scopes are capabilities." }, groundingChunkIndices: [1] },
+      { segment: { text: "not in the text" }, groundingChunkIndices: [0] },
+    ],
+    [1, undefined, 2],
+  );
+  assert.equal(out, "## PORTAL\n- Go to notion.so/my-integrations. [r1] [r2]\n- Scopes are capabilities.");
+});
